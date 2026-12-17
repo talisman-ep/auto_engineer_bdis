@@ -1,5 +1,6 @@
 """Раз на секунду збирає стан усіх вузлів для веб-сторінки."""
 import asyncio
+import contextlib
 import logging
 import os
 import time
@@ -117,6 +118,11 @@ class Monitor:
         counts = dict(zip(SHARD_NAMES, await asyncio.gather(*map(shard, SHARD_NAMES))))
         copies = dict(zip(SHARD_NAMES, await asyncio.gather(*map(replicas, SHARD_NAMES))))
         depths = dict(zip(QUEUES, [await depth(name) for name in QUEUES]))
+        if self.queue is not None and any(n is None for n in depths.values()):
+            # З'єднання могло зламатися під навантаженням: наступного разу підключимось заново
+            broken, self.queue = self.queue, None
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(broken.close(), 3)
         es, neo4j_cars, producer, reader, writer = await asyncio.gather(
             self._probe("elasticsearch", es_count),
             self._probe("neo4j", self._graph.count_cars),

@@ -3,11 +3,12 @@ x-mongo-node: &mongo-node
   networks:
     - auto-net
   healthcheck:
-    test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-    interval: 5s
-    timeout: 5s
-    retries: 30
-    start_period: 10s
+    test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+    interval: 60s
+    timeout: 10s
+    retries: 5
+    start_period: 120s
+    start_interval: 3s
 
 services:
   configsvr:
