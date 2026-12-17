@@ -3,17 +3,20 @@ import asyncio
 import logging
 import os
 import signal
-from pathlib import Path
+import time
 from uuid import UUID
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo.errors import BulkWriteError
 
+from backend import logging_setup
 from backend.application.circuit_breaker import CircuitBreaker
 from backend.domain.entities import Review
+from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
 from backend.infrastructure.rabbit_queue import SEARCH_QUEUE, RabbitQueue, decode, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES
+from backend.sync import pause, sync
 
 logger = logging.getLogger("writer")
 
@@ -30,19 +33,16 @@ async def insert_idempotent(collection, docs: list[dict]) -> int:
         return len(docs) - len(errors)
 
 
-async def pause(stop: asyncio.Event, seconds: float) -> None:
-    try:
-        await asyncio.wait_for(stop.wait(), seconds)
-    except TimeoutError:
-        pass
-
-
-async def consume(name: str, queue, handle, breaker: CircuitBreaker, stop: asyncio.Event) -> None:
+async def consume(name: str, queue, handle, breaker: CircuitBreaker, stop: asyncio.Event,
+                  stats: dict | None = None) -> None:
     state, total = "closed", 0
+    stats = {} if stats is None else stats
+    reported = 0.0
     while not stop.is_set():
         if breaker.state != state:
             state = breaker.state
             logger.warning("%s: circuit breaker -> %s", name, state)
+        stats[name] = {"breaker": state, "written": total}
         if not breaker.allow():
             await pause(stop, 0.5)
             continue
@@ -52,10 +52,15 @@ async def consume(name: str, queue, handle, breaker: CircuitBreaker, stop: async
             if message is None:
                 await pause(stop, 0.2)
                 continue
-            total += await handle(decode(message))
+            docs, started = decode(message), time.monotonic()
+            total += await handle(docs)
             await message.ack()
+            logger.debug("%s: пакет %d за %.1f мс", name, len(docs),
+                         (time.monotonic() - started) * 1000)
             breaker.success()
-            logger.info("%s: записано всього %d", name, total)
+            if time.monotonic() - reported >= 2:
+                logger.info("%s: записано всього %d", name, total)
+                reported = time.monotonic()
         except Exception as exc:
             breaker.failure()
             logger.warning("%s: помилка, пакет лишається в черзі: %s", name, type(exc).__name__)
@@ -94,27 +99,22 @@ async def run() -> None:
                    r["content"], r["published_at"], r["rating"])
             for r in reviews])
 
-    jobs = [consume(s, await queue.declare(shard_queue(s)), to_mongo, CircuitBreaker(), stop)
+    control, settings, stats = Control(), dict(DEFAULTS), {}
+    jobs = [consume(s, await queue.declare(shard_queue(s)), to_mongo, CircuitBreaker(), stop, stats)
             for s in SHARD_NAMES]
-    jobs.append(consume("elasticsearch", search, to_search, CircuitBreaker(), stop))
+    jobs.append(consume("elasticsearch", search, to_search, CircuitBreaker(), stop, stats))
+    jobs.append(sync(control, "writer", settings, lambda: stats, stop))
     try:
         await asyncio.gather(*jobs)
     finally:
         await queue.close()
         await es.close()
         client.close()
+        await control.close()
 
 
 def main() -> None:
-    log_dir = Path(os.getenv("LOG_DIR", "logs"))
-    log_dir.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(
-        level=os.getenv("LOG_LEVEL", "INFO"),
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-        handlers=[logging.StreamHandler(),
-                  logging.FileHandler(log_dir / "writer.log", encoding="utf-8")])
-    for noisy in ("aio_pika", "aiormq", "elastic_transport", "pymongo"):
-        logging.getLogger(noisy).setLevel(logging.WARNING)
+    logging_setup.setup("writer")
     asyncio.run(run())
 
 

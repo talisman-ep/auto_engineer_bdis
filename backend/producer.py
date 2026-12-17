@@ -1,5 +1,7 @@
-"""Генератор -> черги RabbitMQ. Гальмує, коли черги не приймають дані (backpressure)."""
-import argparse
+"""Генератор -> черги RabbitMQ. Гальмує, коли черги не приймають дані (backpressure).
+
+Працює постійно; пуск, зупинка і швидкість задаються з веб-сторінки.
+"""
 import asyncio
 import logging
 import os
@@ -9,10 +11,13 @@ from collections import defaultdict
 
 from motor.motor_asyncio import AsyncIOMotorClient
 
+from backend import logging_setup
 from backend.generator import CarGenerator
+from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.mongo_adapter import MongoCarAdapter, _to_doc
-from backend.infrastructure.rabbit_queue import MAX_BATCHES, QueueFull, RabbitQueue, shard_queue
+from backend.infrastructure.rabbit_queue import QueueFull, RabbitQueue, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES, ShardRouter
+from backend.sync import pause, sync
 
 logger = logging.getLogger("producer")
 
@@ -45,17 +50,72 @@ async def save_references(generator: CarGenerator, dsn: str) -> None:
         for item in generator.technologies:
             await repo.upsert_technology(item)
     except Exception as exc:
-        logger.warning("Довідники зараз не збережено: %s", exc)
+        logger.warning("Довідники зараз не збережено: %s", type(exc).__name__)
     finally:
         repo.close()
 
 
-async def run(target: int, count: int) -> None:
-    dsn = os.getenv("MONGO_DSN", "mongodb://localhost:27017")
+async def produce(queue, router, generator, settings: dict, stats: dict, stop) -> None:
+    pending: dict[str, list[dict]] = {}
+    rate, last_report, was_running = 0.0, time.monotonic(), False
+    while not stop.is_set():
+        tick = time.monotonic()
+        running, target = settings["running"], settings["write_rate"]
+        if running != was_running:
+            logger.info("Генератор %s (ціль %d/с)", "запущено" if running else "зупинено", target)
+            rate, was_running = float(target), running
+        if not running and not pending:
+            stats.update(current_rate=0, rejected=False)
+            await pause(stop, 0.2)
+            continue
+        if not pending:
+            size = max(1, int(rate) // 10)
+            groups = defaultdict(list)
+            for _ in range(size):
+                doc = make_doc(generator.generate())
+                groups[router.shard_for(doc)].append(doc)
+            pending = dict(groups)
+            stats["generated"] += size
+        size = sum(map(len, pending.values()))
+        rejected = False
+        # Те, що не прийнято, лишається в pending і відправляється знову
+        for shard in list(pending):
+            try:
+                await queue.publish(shard_queue(shard), pending[shard])
+                stats["sent"] += len(pending.pop(shard))
+            except QueueFull:
+                rejected = True
+                if tick - last_report >= 2:
+                    logger.error("ЧЕРГА %s ПЕРЕПОВНЕНА: потрібна дія адміністратора",
+                                 shard_queue(shard))
+            except Exception as exc:
+                rejected = True
+                if tick - last_report >= 2:
+                    logger.warning("RabbitMQ недоступний: %s", type(exc).__name__)
+        fill = 0.0
+        try:
+            counts = [await queue.depth(shard_queue(s)) for s in SHARD_NAMES]
+            fill = max(counts) / settings["queue_limit"]
+        except Exception:
+            rejected = True
+        rate = next_rate(rate, target, fill, rejected)
+        stats.update(current_rate=round(rate), rejected=rejected,
+                     pending=sum(map(len, pending.values())))
+        if tick - last_report >= 2:
+            logger.info("відправлено=%d ціль=%d/с зараз=%d/с заповненість=%.0f%%",
+                        stats["sent"], target, rate, fill * 100)
+            last_report = tick
+        await pause(stop, 1.0 if rejected else max(0, size / rate - (time.monotonic() - tick)))
+    logger.info("Зупинка: відправлено %d, не відправлено %d",
+                stats["sent"], sum(map(len, pending.values())))
+
+
+async def run() -> None:
     stop = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
 
+    dsn = os.getenv("MONGO_DSN", "mongodb://localhost:27017")
     client = AsyncIOMotorClient(dsn, serverSelectionTimeoutMS=5000)
     router = await ShardRouter.load(client)
     client.close()
@@ -64,66 +124,25 @@ async def run(target: int, count: int) -> None:
     for shard in SHARD_NAMES:
         await queue.declare(shard_queue(shard))
     generator = CarGenerator()
-    await save_references(generator, dsn)
+    references = asyncio.create_task(save_references(generator, dsn))
 
-    pending: dict[str, list[dict]] = {}
-    rate, generated, sent, fill = float(target), 0, 0, 0.0
-    last_report = time.monotonic()
-    while not stop.is_set():
-        tick = time.monotonic()
-        if not pending:
-            if count and generated >= count:
-                break
-            size = max(1, int(rate) // 10)
-            if count:
-                size = min(size, count - generated)
-            groups = defaultdict(list)
-            for _ in range(size):
-                doc = make_doc(generator.generate())
-                groups[router.shard_for(doc)].append(doc)
-            pending, generated = dict(groups), generated + size
-        size = sum(map(len, pending.values()))
-        rejected = False
-        # Те, що не прийнято, лишається в pending і відправляється знову
-        for shard in list(pending):
-            try:
-                await queue.publish(shard_queue(shard), pending[shard])
-                sent += len(pending.pop(shard))
-            except QueueFull:
-                rejected = True
-                logger.error("ЧЕРГА %s ПЕРЕПОВНЕНА: потрібна увага адміністратора", shard)
-            except Exception as exc:
-                rejected = True
-                logger.warning("RabbitMQ недоступний: %s", exc)
-        try:
-            counts = [await queue.depth(shard_queue(s)) for s in SHARD_NAMES]
-            fill = max(counts) / MAX_BATCHES
-        except Exception:
-            rejected = True
-        rate = next_rate(rate, target, fill, rejected)
-        if tick - last_report >= 2:
-            logger.info("відправлено=%d ціль=%d/с зараз=%d/с заповненість=%.0f%%",
-                        sent, target, rate, fill * 100)
-            last_report = tick
-        pause = 1.0 if rejected else max(0, size / rate - (time.monotonic() - tick))
-        await asyncio.sleep(pause)
-
-    left = sum(map(len, pending.values()))
-    logger.info("Зупинка: відправлено %d, не відправлено %d", sent, left)
-    await queue.close()
+    control = Control()
+    settings = dict(DEFAULTS)
+    stats = {"generated": 0, "sent": 0, "current_rate": 0, "rejected": False, "pending": 0}
+    syncing = asyncio.create_task(sync(control, "producer", settings, lambda: stats, stop))
+    try:
+        await produce(queue, router, generator, settings, stats, stop)
+    finally:
+        stop.set()
+        references.cancel()
+        await syncing
+        await control.close()
+        await queue.close()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--rate", type=int, default=100)
-    parser.add_argument("--count", type=int, default=0, help="0 = без обмеження")
-    args = parser.parse_args()
-    if not 10 <= args.rate <= 5000 or args.count < 0:
-        parser.error("rate 10..5000, count >= 0")
-    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"),
-                        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
-    logging.getLogger("aio_pika").setLevel(logging.WARNING)
-    asyncio.run(run(args.rate, args.count))
+    logging_setup.setup("producer")
+    asyncio.run(run())
 
 
 if __name__ == "__main__":

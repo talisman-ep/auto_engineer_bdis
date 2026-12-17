@@ -93,9 +93,10 @@ services:
 
   writer:
     build: .
-    command: ["python", "-m", "backend.writer"]
     restart: on-failure
     stop_grace_period: 30s
+    command: ["python", "-m", "backend.writer"]
+    env_file: app.env
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -103,11 +104,14 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - MONGO_DSN=mongodb://mongo:27017
       - ES_URL=http://elasticsearch:9200
+      - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
-      - LOG_LEVEL=INFO
+      - RABBIT_API=http://rabbitmq:15672
     volumes:
       - ./logs:/app/logs
     networks:
@@ -115,16 +119,49 @@ services:
 
   producer:
     build: .
-    profiles: ["load"]
-    entrypoint: ["python", "-m", "backend.producer"]
-    command: ["--rate", "100"]
+    restart: on-failure
     stop_grace_period: 30s
+    command: ["python", "-m", "backend.producer"]
+    env_file: app.env
     depends_on:
       rabbitmq:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - MONGO_DSN=mongodb://mongo:27017
+      - ES_URL=http://elasticsearch:9200
+      - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBIT_API=http://rabbitmq:15672
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - auto-net
+
+  reader:
+    build: .
+    restart: on-failure
+    stop_grace_period: 30s
+    command: ["python", "-m", "backend.reader"]
+    env_file: app.env
+    depends_on:
+      mongo:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - MONGO_DSN=mongodb://mongo:27017
+      - ES_URL=http://elasticsearch:9200
+      - REDIS_URL=redis://redis:6379/0
+      - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBIT_API=http://rabbitmq:15672
+    volumes:
+      - ./logs:/app/logs
     networks:
       - auto-net
 
@@ -134,6 +171,7 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     command: ["uvicorn", "backend.presentation.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: app.env
     depends_on:
       mongo:
         condition: service_healthy
@@ -145,10 +183,16 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - MONGO_DSN=mongodb://mongo:27017
       - ES_URL=http://elasticsearch:9200
       - REDIS_URL=redis://redis:6379/0
+      - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBIT_API=http://rabbitmq:15672
     volumes:
       - ./logs:/app/logs
     networks:

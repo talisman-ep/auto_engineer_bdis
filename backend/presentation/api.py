@@ -1,6 +1,10 @@
+import asyncio
 import logging
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -11,6 +15,8 @@ from pymongo.errors import PyMongoError
 
 from backend.application.dtos import CarFilterDTO, SearchResponseDTO
 from backend.main import bootstrap, setup_logging
+from backend.monitor import Monitor
+from backend.presentation.admin_api import router as admin_router
 
 logger = logging.getLogger('auto_engineers.api')
 
@@ -20,9 +26,14 @@ async def lifespan(app: FastAPI):
     setup_logging()
     container = bootstrap()
     app.state.container = container
+    app.state.recent_searches = deque(maxlen=20)
+    app.state.monitor = Monitor()
+    monitoring = asyncio.create_task(app.state.monitor.run())
     try:
         yield
     finally:
+        monitoring.cancel()
+        await app.state.monitor.close()
         container.mongo_adapter.close()
         try:
             await container.es_adapter.close()
@@ -31,6 +42,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title='Auto Engineers', lifespan=lifespan)
+app.include_router(admin_router)
 
 
 @app.get('/', include_in_schema=False)
@@ -95,11 +107,21 @@ async def search_reviews(request: Request, q: str = Query(..., min_length=1, max
                          limit: int = Query(20, ge=1, le=100)):
     if not q.strip():
         raise HTTPException(422, 'Введіть пошуковий запит')
+    started = time.monotonic()
+
+    def remember(status: str, count: int = 0, source: str = '-') -> None:
+        request.app.state.recent_searches.appendleft({
+            'time': f'{datetime.now():%H:%M:%S}', 'query': q, 'status': status,
+            'count': count, 'source': source,
+            'ms': round((time.monotonic() - started) * 1000, 1)})
+
     try:
         result = await request.app.state.container.search_controller.search_reviews(q, limit=limit)
     except (ApiError, TransportError) as exc:
+        remember('Помилка')
         logger.exception('Elasticsearch search failed')
         raise HTTPException(503, 'Elasticsearch або пошуковий індекс недоступний') from exc
     logger.info('Review search: %r, source=%s, cache=%s, returned=%d',
                 q, result.source, result.cache_status, len(result.items))
+    remember('Знайдено' if result.items else 'Пусто', len(result.items), result.source)
     return result

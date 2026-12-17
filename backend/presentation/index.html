@@ -8,11 +8,35 @@
 :root{font-family:system-ui,sans-serif;color:#172230;background:#f4f6f9;line-height:1.5}
 *{box-sizing:border-box}body{margin:0}header{background:#162638;color:white;padding:24px max(5vw,16px)}header h1{margin:0;font-size:27px}header p{margin:4px 0 0;color:#c5d4e3}main{max-width:1200px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid #dce3eb;border-radius:12px;padding:20px;margin-bottom:20px}h2{margin:0 0 14px;font-size:20px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;align-items:end}label{display:grid;gap:5px;font-size:14px;color:#405166}select,input,button{font:inherit;padding:9px 12px;border:1px solid #bfcbd7;border-radius:7px;background:white;color:inherit;min-width:0}button{cursor:pointer;background:#17649b;border-color:#17649b;color:white}button.secondary{background:white;color:#24455e;border-color:#bfcbd7}button:disabled{opacity:.45;cursor:default}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e1e7ed}th{color:#526378;background:#f4f7fa}td:first-child{font-weight:600}.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}.muted{color:#596c80;font-size:14px}.error{color:#a52323}dialog{border:1px solid #c5d1dd;border-radius:12px;padding:24px;width:min(560px,94vw);color:#172230}dialog::backdrop{background:#13263888}dialog h2{margin-right:36px}.detail-head{display:flex;justify-content:space-between;align-items:start;gap:10px}dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}dt{color:#526378}dd{margin:0;overflow-wrap:anywhere}a{color:#17649b}footer{padding:12px 0;color:#596c80;font-size:13px}
 .search-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.search-form label{flex:1;min-width:220px}.search-result{border-top:1px solid #dce3eb;padding:16px 0}.search-result h3{margin:0 0 6px;font-size:17px}.search-result p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.card{border:1px solid #dce3eb;border-radius:9px;padding:10px 12px}.card b{display:block;font-size:21px}.card.down{border-color:#a52323;background:#fdf0f0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}input[type=range]{width:100%;padding:0}.alert{background:#fdf0f0;border:1px solid #a52323;color:#a52323;border-radius:9px;padding:10px 12px;margin:10px 0}#chart{width:100%;height:160px;border:1px solid #dce3eb;border-radius:9px}#logs{background:#101a26;color:#d7e3ee;font:12px/1.5 ui-monospace,monospace;height:300px;overflow:auto;border-radius:9px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.WARNING{color:#f2c063}.ERROR,.CRITICAL{color:#ff8a8a}.DEBUG{color:#8fa3b8}
 </style>
 </head>
 <body>
-<header><h1>Auto Engineers</h1><p>Каталог автомобілів та технічних характеристик · MongoDB</p><p><a href="#analytics" style="color:#c5d4e3">Перейти до аналітики</a> · <a href="#search" style="color:#c5d4e3">Пошук оглядів</a></p></header>
+<header><h1>Auto Engineers</h1><p>Каталог автомобілів та технічних характеристик · MongoDB</p><p><a href="#control" style="color:#c5d4e3">Керування</a> · <a href="#logs-panel" style="color:#c5d4e3">Логи</a> · <a href="#analytics" style="color:#c5d4e3">Перейти до аналітики</a> · <a href="#search" style="color:#c5d4e3">Пошук оглядів</a></p></header>
 <main>
+<section class="panel" id="control"><h2>Керування навантаженням</h2>
+<div class="row"><button id="toggle" type="button">Запустити генератор</button><span id="control-status" class="muted" role="status"></span></div>
+<div class="filters">
+<label>Швидкість запису: <b id="write-label">100/с</b><input id="write-rate" type="range" min="10" max="5000" step="10" value="100"></label>
+<label>Фонове читання: <b id="read-label">0/с</b><input id="read-rate" type="range" min="0" max="500" step="5" value="0"></label>
+</div>
+<div id="alerts"></div>
+<div class="grid" id="cards"></div>
+<canvas id="chart" width="1100" height="160"></canvas>
+<p class="muted">Останні 60 секунд: <span style="color:#17649b">■ запис у MongoDB, док/с</span> · <span style="color:#d9822b">■ фонове читання, запитів/с</span></p>
+<h2>Черги</h2>
+<div class="table-wrap"><table><thead><tr><th>Черга</th><th>Пакетів</th><th>Circuit breaker</th><th>Дії</th></tr></thead><tbody id="queue-rows"></tbody></table></div>
+<div class="row"><button id="restore" type="button" class="secondary">Повернути вивантажене з диска</button>
+<input id="limit" type="number" min="1" value="50" style="width:100px" aria-label="Демо-ліміт черги"><button id="limit-set" type="button" class="secondary">Задати демо-ліміт</button><button id="limit-reset" type="button" class="secondary">Звичайний ліміт</button><span id="queue-status" class="muted" role="status"></span></div>
+</section>
+<section class="panel"><h2>Останні пошукові запити</h2>
+<div class="table-wrap"><table><thead><tr><th>Час</th><th>Запит</th><th>Результат</th><th>Знайдено</th><th>Джерело</th><th>мс</th></tr></thead><tbody id="recent-rows"></tbody></table></div></section>
+<section class="panel" id="logs-panel"><h2>Логи</h2>
+<div class="row"><label>Показувати від<select id="log-view"><option>DEBUG</option><option selected>INFO</option><option>WARNING</option><option>ERROR</option></select></label>
+<label>Пошук у логах<input id="log-query" maxlength="100" placeholder="наприклад, shard2"></label>
+<label>Що записують сервіси<select id="log-level"><option>DEBUG</option><option selected>INFO</option><option>WARNING</option><option>ERROR</option></select></label>
+<label class="row"><input id="log-follow" type="checkbox" checked> Оновлювати</label></div>
+<div id="logs"></div></section>
 <section class="panel"><h2>Фільтрація каталогу</h2>
 <form id="filters" class="filters">
 <label>Тип кузова<select id="body"><option value="">Усі</option><option>Седан</option><option>Купе</option><option>Кросовер</option><option>Хетчбек</option><option>Універсал</option><option>Родстер</option></select></label>
@@ -232,6 +256,149 @@ $('close').addEventListener('click', () => $('detail').close());
 $('analytics-refresh').addEventListener('click', loadFuelStats);
 loadCars();
 loadFuelStats();
+
+let running = false, history = [], lastReads = null, reads = 0;
+
+async function postJSON(url, body) {
+    const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`);
+    return data;
+}
+
+async function control(changes) {
+    try { await postJSON('/api/control', changes); $('control-status').textContent = 'Застосовано'; }
+    catch (error) { $('control-status').textContent = error.message; }
+}
+
+function cell(row, value) { const c = row.insertCell(); c.textContent = value; return c; }
+
+function card(title, value, note, down) {
+    const box = document.createElement('div');
+    box.className = down ? 'card down' : 'card';
+    const number = document.createElement('b');
+    number.textContent = value;
+    const small = document.createElement('span');
+    small.className = 'muted';
+    small.textContent = note || '';
+    box.append(title, number, small);
+    return box;
+}
+
+async function queueAction(url, question, body) {
+    if (question && !confirm(question)) return;
+    try { $('queue-status').textContent = JSON.stringify(await postJSON(url, body)); }
+    catch (error) { $('queue-status').textContent = error.message; }
+}
+
+function drawChart() {
+    const canvas = $('chart'), g = canvas.getContext('2d');
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    const top = Math.max(10, ...history.flatMap(p => [p.write, p.read]));
+    for (const [key, color] of [['write', '#17649b'], ['read', '#d9822b']]) {
+        g.beginPath(); g.strokeStyle = color; g.lineWidth = 2;
+        history.forEach((p, i) => {
+            const x = i * canvas.width / 59, y = canvas.height - 6 - p[key] / top * (canvas.height - 24);
+            i ? g.lineTo(x, y) : g.moveTo(x, y);
+        });
+        g.stroke();
+    }
+    g.fillStyle = '#596c80'; g.fillText(`макс. ${top}/с`, 6, 12);
+}
+
+function show(state) {
+    const s = state.settings, p = state.producer, r = state.reader, w = state.writer || {};
+    running = s.running;
+    $('toggle').textContent = running ? 'Зупинити генератор' : 'Запустити генератор';
+    for (const [id, label, value] of [['write-rate', 'write-label', s.write_rate], ['read-rate', 'read-label', s.read_rate]]) {
+        if (document.activeElement !== $(id)) { $(id).value = value; $(label).textContent = `${value}/с`; }
+    }
+    if (document.activeElement !== $('log-level')) $('log-level').value = s.log_level;
+
+    // Швидкість рахується за годинником процесу читання, тому не стрибає
+    if (!r) { lastReads = null; reads = 0; }
+    else if (!lastReads) lastReads = r;
+    else if (r.at > lastReads.at) { reads = Math.round((r.done - lastReads.done) / (r.at - lastReads.at)); lastReads = r; }
+
+    const cards = [
+        card('Згенеровано', p ? p.generated : '—', p ? `зараз ${p.current_rate}/с` : 'генератор не відповідає', !p),
+        ...Object.entries(state.shards).map(([name, n]) => card(name, n === null ? 'недоступний' : n, 'документів', n === null)),
+        card('Запис у MongoDB', `${state.written_per_second}/с`, 'за кількістю документів на шардах'),
+        card('Elasticsearch', state.elasticsearch === null ? 'недоступний' : state.elasticsearch, 'оглядів', state.elasticsearch === null),
+        card('Читання', `${reads}/с`, r ? `p95 ${r.p95_ms} мс · повторів ${r.repeat_percent}% · помилок ${r.errors}` : 'процес читання не відповідає', !r),
+        card('Redis', state.redis ? 'працює' : 'недоступний', r ? `влучань у кеш ${r.cache_hits}` : '', !state.redis),
+    ];
+    $('cards').replaceChildren(...cards);
+
+    $('queue-rows').replaceChildren();
+    for (const [name, depth] of Object.entries(state.queues)) {
+        const row = document.createElement('tr');
+        cell(row, name);
+        cell(row, depth === null ? 'RabbitMQ недоступний' : `${depth} з ${s.queue_limit}`);
+        const worker = w[name === 'search.reviews' ? 'elasticsearch' : name.replace('cars.', '')];
+        cell(row, worker ? worker.breaker : '—');
+        const actions = row.insertCell();
+        for (const [label, action, question] of [['Вивантажити на диск', 'dump', null], ['Очистити', 'purge', `Видалити всі пакети з ${name}? Відновити їх буде неможливо.`]]) {
+            const button = document.createElement('button');
+            button.className = 'secondary';
+            button.textContent = label;
+            button.addEventListener('click', () => queueAction(`/api/queues/${name}/${action}`, question));
+            actions.append(button, ' ');
+        }
+        $('queue-rows').append(row);
+    }
+
+    $('alerts').replaceChildren(...state.full_queues.map(name => {
+        const box = document.createElement('div');
+        box.className = 'alert';
+        box.textContent = `Увага: черга ${name} майже повна. Оберіть дію нижче: вивантажити на диск або очистити.`;
+        return box;
+    }));
+
+    history = [...history, {write: state.written_per_second, read: reads}].slice(-60);
+    drawChart();
+}
+
+async function every(ms, task) {
+    try { await task(); } catch (error) { $('control-status').textContent = `Бекенд не відповідає: ${error.message}`; }
+    setTimeout(() => every(ms, task), ms);
+}
+
+every(1000, async () => { const state = await getJSON('/api/monitor'); if (state.settings) show(state); });
+every(2000, async () => {
+    const rows = await getJSON('/api/searches');
+    $('recent-rows').replaceChildren(...rows.map(item => {
+        const row = document.createElement('tr');
+        for (const value of [item.time, item.query, item.status, item.count, item.source, item.ms]) cell(row, value);
+        return row;
+    }));
+});
+
+async function loadLogs() {
+    const rows = await getJSON(`/api/logs?${new URLSearchParams({level: $('log-view').value, q: $('log-query').value, limit: 150})}`);
+    const box = $('logs');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+    box.replaceChildren(...rows.map(item => {
+        const line = document.createElement('div');
+        line.className = item.level;
+        line.textContent = `${item.time.slice(11)} ${item.level} ${item.name.trim()}: ${item.message}`;
+        return line;
+    }));
+    if (atBottom) box.scrollTop = box.scrollHeight;
+}
+every(2000, async () => { if ($('log-follow').checked) await loadLogs(); });
+
+$('toggle').addEventListener('click', () => control({running: !running}));
+for (const [id, label, key] of [['write-rate', 'write-label', 'write_rate'], ['read-rate', 'read-label', 'read_rate']]) {
+    $(id).addEventListener('input', () => $(label).textContent = `${$(id).value}/с`);
+    $(id).addEventListener('change', () => { control({[key]: Number($(id).value)}); $(id).blur(); });
+}
+$('log-level').addEventListener('change', () => { control({log_level: $('log-level').value}); $('log-level').blur(); });
+$('log-view').addEventListener('change', loadLogs);
+$('log-query').addEventListener('input', loadLogs);
+$('restore').addEventListener('click', () => queueAction('/api/queues/restore'));
+$('limit-set').addEventListener('click', () => queueAction('/api/queue-limit', null, {limit: Number($('limit').value)}));
+$('limit-reset').addEventListener('click', () => queueAction('/api/queue-limit', null, {limit: null}));
 </script>
 </body>
 </html>

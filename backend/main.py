@@ -2,9 +2,9 @@ import asyncio
 import logging
 import os
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import uuid4
 
+from backend import logging_setup
 from backend.application.facade import CarFacade
 from backend.application.services import (
     CarGraphService,
@@ -24,19 +24,7 @@ from backend.presentation.controllers import (
 
 
 def setup_logging() -> logging.Logger:
-    log_dir = Path(os.getenv("LOG_DIR", "logs"))
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = log_dir / "app.log"
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-        handlers=[
-            logging.StreamHandler(),
-            logging.FileHandler(log_file, encoding="utf-8"),
-        ],
-        force=True,
-    )
+    logging_setup.setup("app")
     return logging.getLogger("auto_engineers")
 
 
