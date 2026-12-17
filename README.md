@@ -1,32 +1,26 @@
 # Автомобілі та Інженери
 
-Курсова робота з дисципліни «Бази даних та інформаційні системи» (КПІ, ФПМ).
-Варіант 13 — «Автомобілі та Інженери (Конструктори)».
+Курсова робота з дисципліни «Бази даних та інформаційні системи» (КПІ, ФПМ), варіант 13.
 
-Команда:
-- Пилипчук Євгеній (КМ-43)
-- Кваченко Дмитро (КМ-43)
-- Нагнойний Єгор (КМ-42)
+Команда: Пилипчук Євгеній (КМ-43), Кваченко Дмитро (КМ-43), Нагнойний Єгор (КМ-42).
 
 ## Технології
 
 - Python, FastAPI, asyncio
-- MongoDB — основне сховище з шардуванням на 3 вузли
-- Elasticsearch — повнотекстовий та нечіткий пошук оглядів
-- Neo4j — графові зв'язки інженерів, авто й технологій та рекомендації схожих авто
-- Redis — кешування запитів (заплановано)
-- Docker Compose — розгортання системи
+- MongoDB: основне сховище, 3 шарди по 3 репліки
+- Elasticsearch: повнотекстовий і нечіткий пошук оглядів
+- Neo4j: зв'язки інженерів, авто й технологій, рекомендації
+- Redis: кеш пошуку та налаштування керування
+- RabbitMQ: черги запису
+- Docker Compose
 
-Архітектура: Layered Architecture, Hexagonal Architecture, CQRS, Polyglot Persistence.
+## Можливості
 
-## Реалізований функціонал
-
-- Генерація синтетичних даних на основі 132 профілів моделей від 42 виробників.
-- Каталог автомобілів, фільтрація та перегляд характеристик.
-- Шардування MongoDB та порівняльне тестування швидкості запису.
-- Розподілена агрегація через Aggregation Pipeline.
-- Повнотекстовий пошук, Fuzzy Search та нормалізація запитів.
-- Модульні та інтеграційні тести.
+- Генератор даних (132 профілі моделей від 42 виробників)
+- Каталог із фільтрами, сторінка інженера, пошук з підсвічуванням
+- Керування швидкістю запису й читання, стан вузлів і логи у вебінтерфейсі
+- Стійкість до відмов: backpressure, circuit breaker, повторна доставка без дублів
+- Часткове та повне видалення даних, міграція в реляційну БД
 
 ## Запуск
 
@@ -36,21 +30,26 @@ docker compose run --rm --no-deps backend python -m backend.sharding init-replic
 docker compose run --rm --no-deps backend python -m backend.sharding init-cluster
 ```
 
-`init-replicas` можна запускати повторно: він лише додає копії шардів, яких ще немає.
-Кожен шард — набір із трьох копій (наприклад, shard1, shard1b, shard1c).
+Вебінтерфейс: http://localhost:8000 (Swagger: http://localhost:8000/docs). Генератор запускається з вебінтерфейсу.
 
-Вебінтерфейс: http://localhost:8000
-
-Swagger UI: http://localhost:8000/docs
-
-## Генерація даних
+## Видалення даних
 
 ```bash
-docker compose run --rm --no-deps backend python -m backend.generator --count 1000 --rate 100
+docker compose run --rm --no-deps backend python -m backend.purge --limit 1000         # лише показати
+docker compose run --rm --no-deps backend python -m backend.purge --limit 1000 --yes   # видалити
 ```
 
-## Тестування
+Замість `--limit` можна `--brand BMW`, `--year-to 2000` або `--all`.
+
+## Тести
 
 ```bash
-docker compose run --rm --no-deps backend python -m unittest discover -s tests -v
+docker compose run --rm --no-deps -e MONGO_TEST_DSN=mongodb://mongo:27017 -e RUN_REDIS_INTEGRATION=1 backend python -m unittest discover -s tests -v
+```
+
+Навантажувальні:
+
+```bash
+docker compose run --rm --no-deps backend python -m backend.load_test read
+docker compose run --rm --no-deps backend python -m backend.load_test write
 ```
