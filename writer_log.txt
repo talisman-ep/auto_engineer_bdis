@@ -1,0 +1,74 @@
+﻿producer-1  | 2026-12-17 18:57:26,203 | WARNING | producer | RabbitMQ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╕╨╣: TimeoutError
+producer-1  | 2026-12-17 18:58:56,094 | WARNING | producer | RabbitMQ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╕╨╣: TimeoutError
+producer-1  | 2026-12-17 18:59:01,100 | WARNING | producer | RabbitMQ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╕╨╣: TimeoutError
+producer-1  | 2026-12-17 18:59:08,043 | WARNING | producer | RabbitMQ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╕╨╣: TimeoutError
+writer-1    | 2026-12-17 18:57:25,861 | WARNING | aiormq.channel | Closing channel <Channel: "1" at 0x7c32adfa72f0> because RPC call <Basic.Get object at 0x7c32ac552850> cancelled
+writer-1    | 2026-12-17 18:57:25,862 | WARNING | writer | elasticsearch: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:57:25,863 | WARNING | writer | shard2: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:57:26,217 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:57:26,218 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:57:26,479 | WARNING | writer | neo4j: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:58:55,294 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:58:55,301 | WARNING | writer | shard2: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:58:58,340 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: NetworkTimeout
+writer-1    | 2026-12-17 18:59:03,339 | WARNING | writer | shard2: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:59:03,340 | WARNING | aiormq.channel | Closing channel <Channel: "1" at 0x7c32ac572ad0> because RPC call <Basic.Get object at 0x7c32ac4a05a0> cancelled
+writer-1    | 2026-12-17 18:59:03,341 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: TimeoutError
+writer-1    | 2026-12-17 18:59:03,341 | WARNING | writer | neo4j: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:03,342 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:03,342 | WARNING | writer | elasticsearch: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:04,341 | WARNING | writer | shard2: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:04,341 | WARNING | writer | shard1: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:04,342 | WARNING | writer | neo4j: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:04,342 | WARNING | writer | shard3: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:04,344 | WARNING | writer | elasticsearch: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:05,360 | WARNING | writer | neo4j: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:05,360 | WARNING | writer | elasticsearch: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:05,738 | WARNING | writer | shard2: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:05,739 | WARNING | writer | shard1: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:05,740 | WARNING | writer | shard3: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:05,944 | WARNING | writer | shard2: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:06,021 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:06,200 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:06,522 | WARNING | writer | neo4j: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:06,523 | WARNING | writer | neo4j: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:06,814 | WARNING | writer | elasticsearch: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:06,875 | WARNING | writer | elasticsearch: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:07,023 | WARNING | writer | shard2: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:07,200 | WARNING | writer | shard1: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:07,241 | WARNING | writer | shard3: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:07,524 | WARNING | writer | neo4j: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:07,973 | WARNING | writer | elasticsearch: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:10,099 | WARNING | writer | neo4j: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:10,100 | WARNING | writer | shard2: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:10,101 | WARNING | writer | neo4j: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:10,101 | WARNING | writer | shard2: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:10,527 | WARNING | writer | shard1: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:10,527 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:11,028 | WARNING | writer | shard3: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:11,029 | WARNING | writer | elasticsearch: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:11,030 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:11,030 | WARNING | writer | elasticsearch: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:11,104 | WARNING | writer | neo4j: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:11,105 | WARNING | writer | shard2: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:11,528 | WARNING | writer | shard1: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:12,031 | WARNING | writer | shard3: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:12,031 | WARNING | writer | elasticsearch: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:17,047 | WARNING | writer | shard1: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:17,051 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:18,053 | WARNING | writer | shard3: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:18,054 | WARNING | writer | shard1: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:18,054 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: ChannelInvalidStateError
+writer-1    | 2026-12-17 18:59:19,057 | WARNING | writer | shard3: circuit breaker -> open
+writer-1    | 2026-12-17 18:59:19,059 | WARNING | writer | elasticsearch: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:19,204 | WARNING | writer | neo4j: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:19,218 | WARNING | writer | shard2: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:19,336 | WARNING | writer | neo4j: circuit breaker -> closed
+writer-1    | 2026-12-17 18:59:19,411 | WARNING | writer | elasticsearch: circuit breaker -> closed
+writer-1    | 2026-12-17 18:59:19,528 | WARNING | writer | shard2: circuit breaker -> closed
+writer-1    | 2026-12-17 18:59:31,185 | WARNING | writer | shard3: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:32,187 | WARNING | writer | shard1: circuit breaker -> half_open
+writer-1    | 2026-12-17 18:59:33,281 | WARNING | writer | shard3: circuit breaker -> closed
+writer-1    | 2026-12-17 18:59:34,076 | WARNING | writer | shard1: circuit breaker -> closed
+writer-1    | 2026-12-17 18:59:41,935 | WARNING | writer | shard3: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: NetworkTimeout
+writer-1    | 2026-12-17 18:59:43,265 | WARNING | writer | shard1: ╨┐╨╛╨╝╨╕╨╗╨║╨░, ╨┐╨░╨║╨╡╤В ╨╗╨╕╤И╨░╤Ф╤В╤М╤Б╤П ╨▓ ╤З╨╡╤А╨╖╤Ц: NetworkTimeout

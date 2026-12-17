@@ -50,7 +50,7 @@ async def consume(name: str, queue, handle, breaker: CircuitBreaker, stop: async
             continue
         message = None
         try:
-            message = await queue.get(fail=False, timeout=5)
+            message = await queue.get(fail=False, timeout=30)
             if message is None:
                 await pause(stop, 0.2)
                 continue
@@ -87,8 +87,8 @@ async def run() -> None:
     es = ElasticsearchReviewAdapter(os.getenv("ES_URL", "http://localhost:9200"))
     queue = RabbitQueue()
     await queue.connect()
-    search = await queue.declare(SEARCH_QUEUE)
-    relations = await queue.declare(GRAPH_QUEUE)
+    search = await queue.consumer(SEARCH_QUEUE)
+    relations = await queue.consumer(GRAPH_QUEUE)
     graph = Neo4jGraphAdapter(os.getenv("NEO4J_URI", "bolt://localhost:7687"), "neo4j",
                               os.getenv("NEO4J_PASSWORD", "autoengineers"))
     graph_ready = False
@@ -116,7 +116,7 @@ async def run() -> None:
         return len(rows)
 
     control, settings, stats = Control(), dict(DEFAULTS), {}
-    jobs = [consume(s, await queue.declare(shard_queue(s)), to_mongo, CircuitBreaker(), stop, stats)
+    jobs = [consume(s, await queue.consumer(shard_queue(s)), to_mongo, CircuitBreaker(), stop, stats)
             for s in SHARD_NAMES]
     jobs.append(consume("elasticsearch", search, to_search, CircuitBreaker(), stop, stats))
     jobs.append(consume("neo4j", relations, to_graph, CircuitBreaker(), stop, stats))

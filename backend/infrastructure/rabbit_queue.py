@@ -39,6 +39,14 @@ class RabbitQueue:
             arguments={"x-max-length": MAX_BATCHES, "x-overflow": "reject-publish"},
         )
 
+    async def consumer(self, name: str):
+        """Черга для читання на власному каналі: збій в одного споживача не зачіпає інших."""
+        channel = await self._connection.channel()
+        return await channel.declare_queue(
+            name, durable=True,
+            arguments={"x-max-length": MAX_BATCHES, "x-overflow": "reject-publish"},
+        )
+
     async def depth(self, name: str) -> int:
         # Напряму через протокол: declare_queue() у RobustChannel повертає кешований
         # об'єкт із кількістю на момент першого оголошення
