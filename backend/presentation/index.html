@@ -47,6 +47,7 @@
 <label>Потужність від, к.с.<input id="hp-from" type="number" min="0" max="3000" placeholder="будь-яка"></label>
 <label>Потужність до, к.с.<input id="hp-to" type="number" min="0" max="3000" placeholder="будь-яка"></label>
 <label>Сортування<select id="sort"><option value="">За замовчуванням</option><option value="year:1">Рік: спочатку старі</option><option value="year:0">Рік: спочатку нові</option><option value="power:1">Потужність: за зростанням</option><option value="power:0">Потужність: за спаданням</option><option value="acceleration:1">Розгін: спочатку швидші</option><option value="acceleration:0">Розгін: спочатку повільніші</option></select></label>
+<label class="row"><input id="grouped" type="checkbox"> Одна картка на модель</label>
 <button type="submit">Застосувати</button><button class="secondary" type="reset">Скинути</button>
 </form></section>
 <section class="panel"><h2>Автомобілі</h2><p id="status" class="muted" role="status">Завантаження…</p>
@@ -70,7 +71,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const pageSize = 20;
-let offset = 0, filters = {}, loading = false, hasNext = false, detailRequest = 0, total = null, countRequest = 0;
+let offset = 0, filters = {}, loading = false, hasNext = false, detailRequest = 0, total = null, countRequest = 0, models = null;
 
 async function getJSON(url) {
     const response = await fetch(url, {cache: 'no-store'});
@@ -84,6 +85,10 @@ async function getJSON(url) {
 function setPager() {
     $('prev').disabled = loading || offset === 0;
     $('next').disabled = loading || !hasNext;
+    if ($('grouped').checked && models !== null) {
+        $('page').textContent = `Сторінка ${offset / pageSize + 1} з ${Math.max(1, Math.ceil(models.length / pageSize))} · моделей: ${models.length}`;
+        return;
+    }
     $('page').textContent = total === null
         ? `Сторінка ${offset / pageSize + 1}`
         : `Сторінка ${offset / pageSize + 1} з ${Math.max(1, Math.ceil(total / pageSize))} · знайдено ${total.toLocaleString('uk')}`;
@@ -106,15 +111,29 @@ async function loadCars() {
     $('status').className = 'muted';
     $('status').textContent = 'Завантаження…';
     $('rows').replaceChildren();
-    const query = new URLSearchParams({...filters, limit: pageSize + 1, offset});
     const start = performance.now();
+    let notice = '';
     try {
-        const cars = await getJSON(`/api/cars?${query}`);
+        let cars = null;
+        if ($('grouped').checked) {
+            try {
+                if (models === null) models = await getJSON(`/api/cars/models?${new URLSearchParams(filters)}`);
+                cars = models.slice(offset, offset + pageSize + 1);
+            } catch (_) {
+                // Без одного шарда агрегація не працює, а звичайний список віддає решту
+                $('grouped').checked = false;
+                offset = 0;
+                notice = ' · групування недоступне, показано звичайний список';
+                loadCount();
+            }
+        }
+        if (cars === null) cars = await getJSON(`/api/cars?${new URLSearchParams({...filters, limit: pageSize + 1, offset})}`);
         hasNext = cars.length > pageSize;
         const visible = cars.slice(0, pageSize);
         for (const car of visible) {
             const row = document.createElement('tr');
-            for (const value of [car.model_name, car.body_type, car.fuel_type, car.release_year, car.horsepower]) {
+            const name = car.variants > 1 ? `${car.model_name} · ще ${(car.variants - 1).toLocaleString('uk')}` : car.model_name;
+            for (const value of [name, car.body_type, car.fuel_type, car.release_year, car.horsepower]) {
                 const cell = row.insertCell();
                 cell.textContent = value;
             }
@@ -125,7 +144,7 @@ async function loadCars() {
             row.insertCell().append(button);
             $('rows').append(row);
         }
-        $('status').textContent = visible.length ? `Показано ${offset + 1}–${offset + visible.length} · HTTP-запит: ${Math.round(performance.now() - start)} мс` : 'Автомобілів за заданими умовами не знайдено.';
+        $('status').textContent = visible.length ? `Показано ${offset + 1}–${offset + visible.length} · HTTP-запит: ${Math.round(performance.now() - start)} мс${notice}` : 'Автомобілів за заданими умовами не знайдено.';
     } catch (error) {
         hasNext = false;
         $('status').className = 'error';
@@ -331,6 +350,7 @@ $('filters').addEventListener('submit', event => {
         filters.descending = ascending === '0';
     }
     offset = 0;
+    models = null;
     loadCount();
     loadCars();
 });
@@ -338,9 +358,12 @@ $('filters').addEventListener('reset', event => {
     if (loading) {event.preventDefault(); return;}
     filters = {};
     offset = 0;
+    models = null;
+    $('grouped').checked = false;
     loadCount();
     loadCars();
 });
+$('grouped').addEventListener('change', () => $('filters').requestSubmit());
 getJSON('/api/brands').then(names => $('brand').append(...names.map(name => element('option', name))));
 $('prev').addEventListener('click', () => {if (!loading && offset > 0) {offset -= pageSize; loadCars();}});
 $('next').addEventListener('click', () => {if (!loading && hasNext) {offset += pageSize; loadCars();}});

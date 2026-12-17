@@ -111,6 +111,14 @@ async def count_cars(request: Request, filters: CarFilterDTO = Depends(car_filte
     return {'total': await request.app.state.container.car_controller.count_cars(filters)}
 
 
+@app.get('/api/cars/models')
+async def list_models(request: Request, filters: CarFilterDTO = Depends(car_filters)):
+    models = await mongo_read(request.app.state.container.car_controller.group_cars(filters),
+                              'MongoDB model grouping failed')
+    logger.info('Catalog grouped: %s, models=%d', filters, len(models))
+    return models
+
+
 @app.get('/api/cars/{model_id}')
 async def get_car(request: Request, model_id: UUID):
     car = await mongo_read(request.app.state.container.car_controller.get_car_details(model_id),

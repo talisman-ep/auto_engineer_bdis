@@ -7,7 +7,7 @@ from backend.application.ports import GraphUnavailableError
 from backend.application.services import CarGraphService
 from backend.generator import CarGenerator
 from backend.graph_rows import graph_row
-from backend.infrastructure.mongo_adapter import build_query, build_sort
+from backend.infrastructure.mongo_adapter import build_model_pipeline, build_query, build_sort
 from backend.producer import make_doc
 
 
@@ -30,6 +30,14 @@ class CatalogQueryTests(unittest.TestCase):
         self.assertEqual(build_sort(CarFilterDTO()), [("_id", 1)])
         self.assertEqual(build_sort(CarFilterDTO(sort="power", descending=True)),
                          [("horsepower", -1), ("_id", -1)])
+
+    def test_model_grouping_follows_selected_sort(self) -> None:
+        pipeline = build_model_pipeline(CarFilterDTO(sort="power", descending=True, hp_from=300))
+        self.assertEqual(pipeline[0], {"$match": {"horsepower": {"$gte": 300}}})
+        self.assertEqual(pipeline[1]["$group"]["best"]["$top"]["sortBy"], {"horsepower": -1, "_id": -1})
+        self.assertEqual(pipeline[-1], {"$sort": {"horsepower": -1, "model_id": -1}})
+        self.assertEqual(build_model_pipeline(CarFilterDTO())[-1],
+                         {"$sort": {"model_name": 1, "model_id": 1}})
 
     def test_graph_row_keeps_relations(self) -> None:
         bundle = CarGenerator().generate()

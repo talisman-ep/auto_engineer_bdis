@@ -45,6 +45,9 @@ class CarController:
     async def count_cars(self, filters: CarFilterDTO) -> int | None:
         return await self._facade.count_cars(filters)
 
+    async def group_cars(self, filters: CarFilterDTO) -> list[dict]:
+        return await self._facade.group_cars(filters)
+
     async def get_car_details(self, model_id: UUID) -> dict | None:
         return await self._facade.get_car_details(model_id)
 

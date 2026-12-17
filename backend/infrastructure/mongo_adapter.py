@@ -59,6 +59,27 @@ def build_sort(filters: CarFilterDTO) -> list[tuple[str, int]]:
     return [(field, direction), ("_id", direction)]
 
 
+# Групування переглядає всі знайдені авто, тому йому потрібно більше часу, ніж звичайній сторінці
+GROUP_TIMEOUT_MS = int(os.getenv("CATALOG_GROUP_TIMEOUT_MS", "2000"))
+CARD_FIELDS = ("model_name", "body_type", "fuel_type", "release_year", "horsepower", "acceleration_0_100")
+
+
+def build_model_pipeline(filters: CarFilterDTO) -> list[dict]:
+    """Одна картка на модель: найкращий за вибраним сортуванням запис і кількість варіантів."""
+    sort = build_sort(filters)
+    card = {"model_id": "$_id", **{name: f"${name}" for name in CARD_FIELDS}}
+    order = ({"model_name": 1, "model_id": 1} if filters.sort not in SORT_FIELDS
+             else {("model_id" if field == "_id" else field): direction for field, direction in sort})
+    return [
+        {"$match": build_query(filters)},
+        {"$group": {"_id": {"maker": "$manufacturer_id", "name": "$model_name"},
+                    "variants": {"$sum": 1},
+                    "best": {"$top": {"sortBy": dict(sort), "output": card}}}},
+        {"$replaceWith": {"$mergeObjects": ["$best", {"variants": "$variants"}]}},
+        {"$sort": order},
+    ]
+
+
 def _to_car(doc: dict) -> CarModel:
     return _from_doc(doc, CarModel, "model_id", "manufacturer_id")
 
@@ -150,6 +171,15 @@ class MongoCarAdapter:
     async def filter_cars(self, filters: CarFilterDTO) -> list[CarModel]:
         return await self._find_cars(build_query(filters), filters.limit, filters.offset,
                                      build_sort(filters))
+
+    async def group_cars(self, filters: CarFilterDTO) -> list[dict]:
+        """Моделей у каталозі небагато (близько 130), тому повертаються всі одразу.
+
+        Агрегація не вміє віддавати часткові результати: без одного шарда буде помилка.
+        """
+        cursor = self._cars_collection().aggregate(
+            build_model_pipeline(filters), allowDiskUse=True, maxTimeMS=GROUP_TIMEOUT_MS)
+        return [doc async for doc in cursor]
 
     async def count_cars(self, filters: CarFilterDTO) -> int | None:
         """None, якщо порахувати все не можна (наприклад, недоступний шард)."""
