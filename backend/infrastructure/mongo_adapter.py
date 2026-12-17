@@ -77,7 +77,10 @@ class MongoCarAdapter:
     async def _find_cars(self, query: dict, limit: int, offset: int) -> list[CarModel]:
         if limit < 1 or offset < 0:
             raise ValueError("limit must be positive and offset non-negative")
-        cursor = self._cars_collection().find(query).sort("_id", 1).skip(offset).limit(limit)
+        # Якщо один шард лежить, каталог показує дані з решти
+        cursor = self._cars_collection().find(
+            query, allow_partial_results=True, max_time_ms=5000
+        ).sort("_id", 1).skip(offset).limit(limit)
         return [_to_car(doc) async for doc in cursor]
 
     async def list_all(self, limit: int = 50, offset: int = 0) -> list[CarModel]:

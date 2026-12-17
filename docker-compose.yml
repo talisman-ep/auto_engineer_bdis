@@ -75,6 +75,59 @@ services:
       timeout: 3s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
+    networks:
+      - auto-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  writer:
+    build: .
+    command: ["python", "-m", "backend.writer"]
+    restart: on-failure
+    stop_grace_period: 30s
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - MONGO_DSN=mongodb://mongo:27017
+      - ES_URL=http://elasticsearch:9200
+      - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - auto-net
+
+  producer:
+    build: .
+    profiles: ["load"]
+    entrypoint: ["python", "-m", "backend.producer"]
+    command: ["--rate", "100"]
+    stop_grace_period: 30s
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - MONGO_DSN=mongodb://mongo:27017
+      - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
+    networks:
+      - auto-net
+
   backend:
     build: .
     container_name: auto-backend
@@ -107,6 +160,7 @@ volumes:
   shard2_data:
   shard3_data:
   es_data:
+  rabbit_data:
 
 networks:
   auto-net:

@@ -4,3 +4,4 @@ motor>=3.6.0
 elasticsearch[async]>=8.19.0,<9
 neo4j>=5.25.0
 redis>=5.2.0
+aio-pika>=9.4
