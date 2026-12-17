@@ -16,11 +16,12 @@ from backend.graph_rows import graph_row, save_names
 from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
 from backend.infrastructure.neo4j_adapter import Neo4jGraphAdapter
-from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, decode, shard_queue
+from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, QueueFull, RabbitQueue, decode, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES
 from backend.sync import pause, sync
 
 logger = logging.getLogger("writer")
+_warned: dict[str, float] = {}
 
 
 async def insert_idempotent(collection, docs: list[dict]) -> int:
@@ -33,6 +34,21 @@ async def insert_idempotent(collection, docs: list[dict]) -> int:
         if exc.details.get("writeConcernErrors") or any(e["code"] != 11000 for e in errors):
             raise
         return len(docs) - len(errors)
+
+
+async def forward(queue, name: str, payload: list[dict]) -> None:
+    """Передати в пошук або граф. Переповнена допоміжна черга не зупиняє основний запис:
+    дані вже в MongoDB, індекс і граф потім перебудовуються з неї."""
+    try:
+        await queue.publish(name, payload)
+    except QueueFull:
+        now = time.monotonic()
+        if now - _warned.get(name, -10.0) >= 10:
+            _warned[name] = now
+            logger.error("Черга %s переповнена: пакети пропускаються, після відновлення "
+                         "перебудуйте %s", name,
+                         "індекс (backend.index_reviews)" if name == SEARCH_QUEUE
+                         else "граф (backend.graph_sync)")
 
 
 async def consume(name: str, queue, handle, breaker: CircuitBreaker, stop: asyncio.Event,
@@ -95,8 +111,8 @@ async def run() -> None:
 
     async def to_mongo(docs):
         written = await insert_idempotent(cars, docs)
-        await queue.publish(SEARCH_QUEUE, [d["review"] for d in docs])
-        await queue.publish(GRAPH_QUEUE, [graph_row(d) for d in docs])
+        await forward(queue, SEARCH_QUEUE, [d["review"] for d in docs])
+        await forward(queue, GRAPH_QUEUE, [graph_row(d) for d in docs])
         return written
 
     async def to_search(reviews):

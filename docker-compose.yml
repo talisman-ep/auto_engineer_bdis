@@ -11,60 +11,70 @@ x-mongo-node: &mongo-node
 
 services:
   configsvr:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--configsvr", "--replSet", "rsConfig", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/configdb", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - config_data:/data/configdb
 
   shard1:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - shard1_data:/data/db
 
   shard2:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - shard2_data:/data/db
 
   shard3:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard3", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
       - shard3_data:/data/db
 
   shard1b:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
       - shard1b_data:/data/db
 
   shard1c:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
       - shard1c_data:/data/db
 
   shard2b:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
       - shard2b_data:/data/db
 
   shard2c:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
       - shard2c_data:/data/db
 
   shard3b:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard3", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
       - shard3b_data:/data/db
 
   shard3c:
+    restart: unless-stopped
     <<: *mongo-node
     command: ["mongod", "--shardsvr", "--replSet", "rsShard3", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
     volumes:
@@ -82,6 +92,7 @@ services:
     restart: on-failure
 
   elasticsearch:
+    restart: unless-stopped
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
     environment:
       discovery.type: single-node
@@ -101,6 +112,7 @@ services:
       start_period: 30s
 
   redis:
+    restart: unless-stopped
     image: redis:7-alpine
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
     networks:
@@ -112,6 +124,7 @@ services:
       retries: 10
 
   neo4j:
+    restart: unless-stopped
     image: neo4j:5.26-community
     environment:
       NEO4J_AUTH: neo4j/autoengineers
@@ -134,6 +147,7 @@ services:
 
   # Цільовий сервер для міграції; стартує лише з --profile migration
   postgres:
+    restart: unless-stopped
     image: postgres:16-alpine
     profiles: ["migration"]
     environment:
@@ -150,6 +164,7 @@ services:
       retries: 20
 
   rabbitmq:
+    restart: unless-stopped
     image: rabbitmq:3.13-management-alpine
     hostname: rabbitmq
     ports:
@@ -245,6 +260,7 @@ services:
       - auto-net
 
   backend:
+    restart: unless-stopped
     build: .
     container_name: auto-backend
     ports:
