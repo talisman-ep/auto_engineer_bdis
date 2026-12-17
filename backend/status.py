@@ -6,12 +6,11 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
 from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, shard_queue
-from backend.infrastructure.shard_router import SHARD_NAMES
+from backend.infrastructure.shard_router import SHARD_NAMES, shard_dsn
 
 
 async def shard_count(shard: str):
-    client = AsyncIOMotorClient(f"mongodb://{shard}:27017/?directConnection=true",
-                                serverSelectionTimeoutMS=1500, timeoutMS=3000)
+    client = AsyncIOMotorClient(shard_dsn(shard), serverSelectionTimeoutMS=1500, timeoutMS=3000)
     try:
         return await client.auto_engineers.car_models.estimated_document_count()
     except Exception:

@@ -34,6 +34,42 @@ services:
     volumes:
       - shard3_data:/data/db
 
+  shard1b:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard1b_data:/data/db
+
+  shard1c:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard1", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard1c_data:/data/db
+
+  shard2b:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard2b_data:/data/db
+
+  shard2c:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard2", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard2c_data:/data/db
+
+  shard3b:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard3", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard3b_data:/data/db
+
+  shard3c:
+    <<: *mongo-node
+    command: ["mongod", "--shardsvr", "--replSet", "rsShard3", "--port", "27017", "--bind_ip_all", "--dbpath", "/data/db", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "512"]
+    volumes:
+      - shard3c_data:/data/db
+
   mongo:
     <<: *mongo-node
     container_name: auto-mongo
@@ -180,7 +216,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      - MONGO_DSN=mongodb://mongo:27017
+      - MONGO_DSN=mongodb://mongo:27017/?readPreference=primaryPreferred
       - ES_URL=http://elasticsearch:9200
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
@@ -216,7 +252,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      - MONGO_DSN=mongodb://mongo:27017
+      - MONGO_DSN=mongodb://mongo:27017/?readPreference=primaryPreferred
       - ES_URL=http://elasticsearch:9200
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
@@ -232,6 +268,12 @@ volumes:
   shard1_data:
   shard2_data:
   shard3_data:
+  shard1b_data:
+  shard1c_data:
+  shard2b_data:
+  shard2c_data:
+  shard3b_data:
+  shard3c_data:
   es_data:
   rabbit_data:
   neo4j_data:

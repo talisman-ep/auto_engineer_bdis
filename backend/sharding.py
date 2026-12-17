@@ -14,30 +14,71 @@ from pymongo.errors import OperationFailure, PyMongoError
 
 from backend.generator import CarGenerator, FUEL_TYPES
 from backend.infrastructure.mongo_adapter import _to_doc
+from backend.infrastructure.shard_router import REPLICA_SETS, SHARD_MEMBERS
 
-SHARDS = {f"shard{i}": f"rsShard{i}" for i in range(1, 4)}
+SHARDS = REPLICA_SETS
 KEY = {"fuel_type": 1, "model_id": 1}
 DB_NAME = "auto_engineers"
 BENCH_DB = "auto_engineers_benchmark"
 DSN = os.getenv("MONGO_DSN", "mongodb://localhost:27017")
 
 
-def wait_primary(client, host):
-    deadline = time.monotonic() + 120
+def direct(host):
+    return MongoClient(f"mongodb://{host}:27017/?directConnection=true",
+                       serverSelectionTimeoutMS=10000)
+
+
+def find_primary(seed, timeout=120):
+    """Головною після відмови може бути будь-яка копія, тому питаємо, хто нею є зараз."""
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            if client.admin.command("hello").get("isWritablePrimary"):
-                return
+            with direct(seed) as client:
+                primary = client.admin.command("hello").get("primary")
+            if primary:
+                return primary.split(":")[0]
         except PyMongoError:
             pass
         time.sleep(1)
-    raise RuntimeError(f"No primary at {host}")
+    raise RuntimeError(f"No primary in the replica set of {seed}")
+
+
+def member_state(primary, address):
+    with direct(primary) as client:
+        for member in client.admin.command("replSetGetStatus")["members"]:
+            if member["name"] == address:
+                return member["stateStr"]
+    return None
+
+
+def add_member(seed, host, timeout=600):
+    """Додає одну копію і чекає, доки вона перенесе всі дані."""
+    address = f"{host}:27017"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        primary = find_primary(seed)
+        with direct(primary) as client:
+            config = client.admin.command("replSetGetConfig")["config"]
+            if not any(m["host"] == address for m in config["members"]):
+                config["version"] += 1
+                config["members"].append(
+                    {"_id": max(m["_id"] for m in config["members"]) + 1, "host": address})
+                try:
+                    client.admin.command("replSetReconfig", config)
+                except OperationFailure as exc:
+                    print(f"{host}: ще не додано ({exc.code}), повторюю", flush=True)
+                    time.sleep(3)
+                    continue
+        if member_state(primary, address) in ("PRIMARY", "SECONDARY"):
+            print(f"{host}: копія готова", flush=True)
+            return
+        time.sleep(2)
+    raise RuntimeError(f"Replica {host} did not become ready")
 
 
 def init_replicas():
-    for host, name in {"configsvr": "rsConfig", **SHARDS}.items():
-        with MongoClient(f"mongodb://{host}:27017/?directConnection=true",
-                         serverSelectionTimeoutMS=10000) as client:
+    for seed, name in {"configsvr": "rsConfig", **SHARDS}.items():
+        with direct(seed) as client:
             try:
                 status = client.admin.command("replSetGetStatus")
                 if status["set"] != name:
@@ -45,12 +86,13 @@ def init_replicas():
             except OperationFailure as exc:
                 if exc.code != 94:
                     raise
-                config = {"_id": name, "members": [{"_id": 0, "host": f"{host}:27017"}]}
-                if host == "configsvr":
+                config = {"_id": name, "members": [{"_id": 0, "host": f"{seed}:27017"}]}
+                if seed == "configsvr":
                     config["configsvr"] = True
                 client.admin.command("replSetInitiate", config)
-            wait_primary(client, host)
-            print(f"{host}: {name} PRIMARY", flush=True)
+        print(f"{name}: PRIMARY {find_primary(seed)}", flush=True)
+        for host in SHARD_MEMBERS.get(seed, ())[1:]:
+            add_member(seed, host)
 
 
 def require_router(client):
@@ -129,7 +171,8 @@ def init_cluster(client):
     for host, name in SHARDS.items():
         address = f"{name}/{host}:27017"
         if host in existing:
-            if existing[host] != address:
+            # mongos сам дописує в адресу всі копії набору
+            if existing[host].split("/")[0] != name:
                 raise RuntimeError(f"Unexpected address for {host}: {existing[host]}")
         else:
             client.admin.command("addShard", address, name=host)

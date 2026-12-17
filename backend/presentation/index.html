@@ -438,7 +438,11 @@ function show(state) {
 
     const cards = [
         card('Згенеровано', p ? p.generated : '—', p ? `зараз ${p.current_rate}/с` : 'генератор не відповідає', !p),
-        ...Object.entries(state.shards).map(([name, n]) => card(name, n === null ? 'недоступний' : n, 'документів', n === null)),
+        ...Object.entries(state.shards).map(([name, n]) => {
+            const copies = (state.replicas || {})[name];
+            const note = copies ? `документів · копій ${copies.up}/${copies.total} · головна ${copies.primary || 'відсутня'}` : 'документів';
+            return card(name, n === null ? 'недоступний' : n, note, n === null || Boolean(copies && !copies.primary));
+        }),
         card('Запис у MongoDB', `${state.written_per_second}/с`, 'за кількістю документів на шардах'),
         card('Elasticsearch', state.elasticsearch === null ? 'недоступний' : state.elasticsearch, 'оглядів', state.elasticsearch === null),
         card('Neo4j', state.neo4j === null ? 'недоступний' : state.neo4j, 'авто в графі', state.neo4j === null),

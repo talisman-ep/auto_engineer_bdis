@@ -2,6 +2,23 @@
 from bson import MaxKey, MinKey
 
 SHARD_NAMES = ("shard1", "shard2", "shard3")
+REPLICA_SETS = {f"shard{i}": f"rsShard{i}" for i in range(1, 4)}
+# Три копії кожного шарда: shard1, shard1b, shard1c
+SHARD_MEMBERS = {shard: (shard, f"{shard}b", f"{shard}c") for shard in SHARD_NAMES}
+
+
+def shard_dsn(shard: str) -> str:
+    """Підключення до всього набору реплік: працює і тоді, коли одна копія лежить."""
+    hosts = ",".join(f"{host}:27017" for host in SHARD_MEMBERS[shard])
+    return f"mongodb://{hosts}/?replicaSet={REPLICA_SETS[shard]}&readPreference=primaryPreferred"
+
+
+def replica_summary(status: dict) -> dict:
+    """Скільки копій живі та яка з них головна (з відповіді replSetGetStatus)."""
+    members = status.get("members", [])
+    alive = [m for m in members if m.get("health") == 1 and m.get("stateStr") in ("PRIMARY", "SECONDARY")]
+    primary = next((m["name"].split(":")[0] for m in alive if m["stateStr"] == "PRIMARY"), None)
+    return {"up": len(alive), "total": len(members), "primary": primary}
 
 
 def _rank(value):

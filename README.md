@@ -32,7 +32,12 @@
 
 ```bash
 docker compose up -d --build --wait
+docker compose run --rm --no-deps backend python -m backend.sharding init-replicas
+docker compose run --rm --no-deps backend python -m backend.sharding init-cluster
 ```
+
+`init-replicas` можна запускати повторно: він лише додає копії шардів, яких ще немає.
+Кожен шард — набір із трьох копій (наприклад, shard1, shard1b, shard1c).
 
 Вебінтерфейс: http://localhost:8000
 

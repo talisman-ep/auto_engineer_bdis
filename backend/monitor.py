@@ -5,13 +5,14 @@ import os
 import time
 
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import ReadPreference
 
 from backend import logging_setup
 from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
 from backend.infrastructure.neo4j_adapter import Neo4jGraphAdapter
 from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, shard_queue
-from backend.infrastructure.shard_router import SHARD_NAMES
+from backend.infrastructure.shard_router import SHARD_NAMES, replica_summary, shard_dsn
 
 logger = logging.getLogger("monitor")
 QUEUES = [*(shard_queue(s) for s in SHARD_NAMES), SEARCH_QUEUE, GRAPH_QUEUE]
@@ -34,12 +35,12 @@ class Monitor:
         self._graph = Neo4jGraphAdapter(os.getenv("NEO4J_URI", "bolt://localhost:7687"), "neo4j",
                                         os.getenv("NEO4J_PASSWORD", "autoengineers"))
         self._shards = {
-            s: AsyncIOMotorClient(f"mongodb://{s}:27017/?directConnection=true",
-                                  serverSelectionTimeoutMS=800, timeoutMS=1500)
+            s: AsyncIOMotorClient(shard_dsn(s), serverSelectionTimeoutMS=800, timeoutMS=1500)
             for s in SHARD_NAMES}
         self._up: dict[str, bool] = {}
         self._last: tuple[float, dict] = (time.monotonic(), {})
         self._full: set = set()
+        self._replicas: dict[str, dict] = {}
 
     async def get_queue(self) -> RabbitQueue:
         if self.queue is None:
@@ -58,6 +59,15 @@ class Monitor:
                 logger.warning("%s недоступний", node)
         self._up[node] = up
 
+    def _track(self, shard: str, state: dict) -> None:
+        """Пише в лог зміну головної копії та кількості живих копій."""
+        before = self._replicas.get(shard)
+        if before is not None and before != state:
+            level = logging.INFO if state["up"] == state["total"] else logging.WARNING
+            logger.log(level, "%s: живих копій %d з %d, головна %s",
+                       shard, state["up"], state["total"], state["primary"] or "відсутня")
+        self._replicas[shard] = state
+
     async def _probe(self, node: str, operation):
         start = time.monotonic()
         try:
@@ -73,6 +83,16 @@ class Monitor:
         async def shard(name):
             cars = self._shards[name].auto_engineers.car_models
             return await self._probe(name, cars.estimated_document_count)
+
+        async def replicas(name):
+            try:
+                status = await asyncio.wait_for(self._shards[name].admin.command(
+                    "replSetGetStatus", read_preference=ReadPreference.PRIMARY_PREFERRED), 2)
+            except Exception:
+                return None
+            state = replica_summary(status)
+            self._track(name, state)
+            return state
 
         async def es_count():
             return (await self._es._connection().count(index=self._es.index_name))["count"]
@@ -95,6 +115,7 @@ class Monitor:
 
         redis_ok = await self._probe("redis", redis_settings) is not None
         counts = dict(zip(SHARD_NAMES, await asyncio.gather(*map(shard, SHARD_NAMES))))
+        copies = dict(zip(SHARD_NAMES, await asyncio.gather(*map(replicas, SHARD_NAMES))))
         depths = dict(zip(QUEUES, [await depth(name) for name in QUEUES]))
         es, neo4j_cars, producer, reader, writer = await asyncio.gather(
             self._probe("elasticsearch", es_count),
@@ -111,7 +132,7 @@ class Monitor:
             logger.error("Черга %s майже повна (%d з %d): потрібна дія адміністратора",
                          name, depths[name], limit)
         self._full = full
-        return {"settings": self.settings, "redis": redis_ok, "shards": counts,
+        return {"settings": self.settings, "redis": redis_ok, "shards": counts, "replicas": copies,
                 "queues": depths, "elasticsearch": es, "neo4j": neo4j_cars, "written_per_second": speed,
                 "full_queues": sorted(full), "producer": producer, "reader": reader,
                 "writer": writer}
