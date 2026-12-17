@@ -51,7 +51,9 @@ def bootstrap() -> AppContainer:
 
     metadata_service = CarMetadataService(car_repo=mongo_adapter)
     review_service = ReviewSearchService(
-        review_repo=es_adapter, cache=redis_adapter
+        review_repo=es_adapter, cache=redis_adapter,
+        # Коротше життя кешу: нові огляди з'являються в пошуку швидше
+        cache_ttl=int(os.getenv("SEARCH_CACHE_TTL", "30")),
     )
     graph_service = CarGraphService(graph_repo=neo4j_adapter)
 

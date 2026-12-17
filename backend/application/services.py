@@ -74,8 +74,10 @@ class CarMetadataService:
 
 class ReviewSearchService:
     def __init__(
-        self, review_repo: IReviewSearchPort, cache: ICachePort | None = None
+        self, review_repo: IReviewSearchPort, cache: ICachePort | None = None,
+        cache_ttl: int = 300,
     ) -> None:
+        self._cache_ttl = cache_ttl
         self._review_repo = review_repo
         self._cache = cache
         self._stats = CacheStatsDTO()
@@ -124,7 +126,7 @@ class ReviewSearchService:
         if self._cache is not None and status == "miss":
             payload = json.dumps([asdict(item) for item in items], default=str)
             try:
-                await self._cache.set(cache_key, payload, ttl_seconds=300)
+                await self._cache.set(cache_key, payload, ttl_seconds=self._cache_ttl)
             except CacheUnavailableError:
                 logger.warning("Redis cache write failed; returning Elasticsearch result")
                 self._stats.write_errors += 1

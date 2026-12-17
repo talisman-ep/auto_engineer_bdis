@@ -132,6 +132,23 @@ services:
       retries: 30
       start_period: 30s
 
+  # Цільовий сервер для міграції; стартує лише з --profile migration
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["migration"]
+    environment:
+      POSTGRES_PASSWORD: autoengineers
+      POSTGRES_DB: auto_engineers
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - auto-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auto_engineers"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     hostname: rabbitmq
@@ -277,6 +294,7 @@ volumes:
   es_data:
   rabbit_data:
   neo4j_data:
+  pg_data:
 
 networks:
   auto-net:

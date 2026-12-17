@@ -50,7 +50,7 @@
 <label class="row"><input id="grouped" type="checkbox"> Одна картка на модель</label>
 <button type="submit">Застосувати</button><button class="secondary" type="reset">Скинути</button>
 </form></section>
-<section class="panel"><h2>Автомобілі</h2><p id="status" class="muted" role="status">Завантаження…</p>
+<section class="panel"><h2>Автомобілі</h2><div id="freshness" class="alert" role="status" hidden></div><p id="status" class="muted" role="status">Завантаження…</p>
 <div class="table-wrap"><table><thead><tr><th>Модель</th><th>Кузов</th><th>Паливо</th><th>Рік</th><th>Потужність, к.с.</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="pager"><button id="prev" class="secondary" disabled>← Попередня</button><span id="page" class="muted">Сторінка 1</span><button id="next" class="secondary" disabled>Наступна →</button></div>
 </section>
@@ -476,8 +476,26 @@ function show(state) {
         return box;
     }));
 
+    showFreshness(state);
     history = [...history, {write: state.written_per_second, read: reads}].slice(-60);
     drawChart();
+}
+
+// Коли каталог, пошук чи рекомендації можуть показувати не найсвіжіші дані
+function showFreshness(state) {
+    const notes = [];
+    for (const [name, count] of Object.entries(state.shards)) {
+        const copies = (state.replicas || {})[name];
+        if (count === null) notes.push(`${name} недоступний: список неповний`);
+        else if (copies && !copies.primary) notes.push(`${name} без головної копії: нові дані на нього не записуються`);
+    }
+    const waiting = names => names.reduce((sum, name) => sum + (state.queues[name] || 0), 0);
+    const cars = waiting(Object.keys(state.queues).filter(name => name.startsWith('cars.')));
+    if (cars > 20) notes.push(`ще не записано в каталог пакетів: ${cars}`);
+    if (waiting(['search.reviews']) > 20) notes.push('пошук оглядів відстає від каталогу');
+    if (waiting(['graph.cars']) > 20) notes.push('рекомендації відстають від каталогу');
+    $('freshness').hidden = !notes.length;
+    $('freshness').textContent = notes.length ? `Дані можуть бути неактуальними. ${notes.join('; ')}.` : '';
 }
 
 async function every(ms, task) {
