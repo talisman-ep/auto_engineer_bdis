@@ -43,7 +43,7 @@ class ElasticsearchAdapterTests(unittest.IsolatedAsyncioTestCase):
         adapter._client = client
         items = await adapter.search_full_text('bmw турбонаддув', limit=5)
         self.assertEqual(items[0].model_id, review.model_id)
-        self.assertEqual(items[0].snippet, 'Опис: турбонаддув.')
+        self.assertEqual(items[0].snippet, 'Опис: <em>турбонаддув</em>.')
         self.assertEqual(items[0].score, 3.5)
         self.assertEqual(client.search.await_count, 1)
         call = client.search.await_args.kwargs

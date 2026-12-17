@@ -106,7 +106,8 @@ class ElasticsearchReviewAdapter:
 
     async def search_full_text(self, query: str, limit: int = 20) -> list[ReviewSearchResultDTO]:
         client = self._connection()
-        highlight = {"fields": {"content": {"fragment_size": 180, "number_of_fragments": 1}},
+        highlight = {"fields": {"content": {"fragment_size": 180, "number_of_fragments": 1},
+                                "title": {"number_of_fragments": 0}},
                      "pre_tags": ["<em>"], "post_tags": ["</em>"]}
         result = await client.search(
             index=self.index_name, size=limit,
@@ -129,9 +130,11 @@ class ElasticsearchReviewAdapter:
         for hit in result["hits"]["hits"]:
             doc = hit["_source"]
             fragments = hit.get("highlight", {}).get("content", [])
-            snippet = fragments[0].replace("<em>", "").replace("</em>", "") if fragments else doc["content"][:180]
+            # Позначки <em> навколо знайдених слів лишаються: сторінка показує їх підсвіченими
+            snippet = fragments[0] if fragments else doc["content"][:180]
+            titles = hit.get("highlight", {}).get("title", [])
             items.append(ReviewSearchResultDTO(
                 review_id=UUID(doc["review_id"]), model_id=UUID(doc["model_id"]),
-                title=doc["title"], snippet=snippet, rating=doc["rating"], score=hit["_score"],
+                title=titles[0] if titles else doc["title"], snippet=snippet, rating=doc["rating"], score=hit["_score"],
             ))
         return items
