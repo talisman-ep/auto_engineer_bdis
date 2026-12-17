@@ -15,8 +15,12 @@ MAX_IN_FLIGHT = 500
 
 
 async def control(session, **changes) -> None:
-    async with session.post("/api/control", json=changes) as response:
-        response.raise_for_status()
+    for attempt in range(30):
+        async with session.post("/api/control", json=changes) as response:
+            if response.status != 503 or attempt == 29:
+                response.raise_for_status()
+                return
+        await asyncio.sleep(1)  # Redis тимчасово не відповідає: пробуємо ще раз
 
 
 async def monitor(session) -> dict:
