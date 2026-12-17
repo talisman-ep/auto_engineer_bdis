@@ -5,7 +5,7 @@ import os
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
-from backend.infrastructure.rabbit_queue import SEARCH_QUEUE, RabbitQueue, shard_queue
+from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES
 
 
@@ -23,7 +23,7 @@ async def shard_count(shard: str):
 async def run() -> None:
     queue = RabbitQueue()
     await queue.connect()
-    for name in [*(shard_queue(s) for s in SHARD_NAMES), SEARCH_QUEUE]:
+    for name in [*(shard_queue(s) for s in SHARD_NAMES), SEARCH_QUEUE, GRAPH_QUEUE]:
         await queue.declare(name)
         print(f"черга {name}: {await queue.depth(name)} пакетів")
     await queue.close()

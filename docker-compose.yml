@@ -75,6 +75,27 @@ services:
       timeout: 3s
       retries: 10
 
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/autoengineers
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - auto-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     hostname: rabbitmq
@@ -98,6 +119,8 @@ services:
     command: ["python", "-m", "backend.writer"]
     env_file: app.env
     depends_on:
+      neo4j:
+        condition: service_started
       rabbitmq:
         condition: service_healthy
       mongo:
@@ -112,6 +135,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
       - RABBIT_API=http://rabbitmq:15672
+      - NEO4J_URI=bolt://neo4j:7687
     volumes:
       - ./logs:/app/logs
     networks:
@@ -136,6 +160,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
       - RABBIT_API=http://rabbitmq:15672
+      - NEO4J_URI=bolt://neo4j:7687
     volumes:
       - ./logs:/app/logs
     networks:
@@ -160,6 +185,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
       - RABBIT_API=http://rabbitmq:15672
+      - NEO4J_URI=bolt://neo4j:7687
     volumes:
       - ./logs:/app/logs
     networks:
@@ -173,6 +199,8 @@ services:
     command: ["uvicorn", "backend.presentation.api:app", "--host", "0.0.0.0", "--port", "8000"]
     env_file: app.env
     depends_on:
+      neo4j:
+        condition: service_started
       mongo:
         condition: service_healthy
       shard1:
@@ -193,6 +221,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - RABBIT_URL=amqp://guest:guest@rabbitmq:5672/
       - RABBIT_API=http://rabbitmq:15672
+      - NEO4J_URI=bolt://neo4j:7687
     volumes:
       - ./logs:/app/logs
     networks:
@@ -205,6 +234,7 @@ volumes:
   shard3_data:
   es_data:
   rabbit_data:
+  neo4j_data:
 
 networks:
   auto-net:

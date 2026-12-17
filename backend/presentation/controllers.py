@@ -42,14 +42,18 @@ class CarController:
     async def get_fuel_stats(self) -> list[CrossShardFuelStatsDTO]:
         return await self._facade.get_fuel_stats()
 
-    async def get_engineer_works(
-        self, engineer_id: UUID
-    ) -> EngineerPortfolioDTO | None:
-        return await self._facade.get_engineer_portfolio(engineer_id)
+    async def count_cars(self, filters: CarFilterDTO) -> int | None:
+        return await self._facade.count_cars(filters)
 
-    async def get_recommendations(
-        self, model_id: UUID, limit: int = 5
-    ) -> list[CarModel]:
+    async def get_car_details(self, model_id: UUID) -> dict | None:
+        return await self._facade.get_car_details(model_id)
+
+    async def get_engineer_works(
+        self, engineer_id: UUID, limit: int = 20, offset: int = 0
+    ) -> EngineerPortfolioDTO | None:
+        return await self._facade.get_engineer_portfolio(engineer_id, limit, offset)
+
+    async def get_recommendations(self, model_id: UUID, limit: int = 5) -> list[dict]:
         return await self._facade.get_recommendations(model_id, limit=limit)
 
 

@@ -9,7 +9,7 @@ from backend.application.dtos import (
     IngestCarBundleDTO,
     SearchResponseDTO,
 )
-from backend.application.ports import ICachePort
+from backend.application.ports import GraphUnavailableError, ICachePort
 from backend.application.services import (
     CarGraphService,
     CarMetadataService,
@@ -78,18 +78,29 @@ class CarFacade:
     ) -> SearchResponseDTO:
         return await self._reviews.search(query, limit=limit)
 
+    async def count_cars(self, filters: CarFilterDTO) -> int | None:
+        return await self._metadata.count_cars(filters)
+
+    async def get_car_details(self, model_id: UUID) -> dict | None:
+        return await self._metadata.get_car_details(model_id)
+
     async def get_engineer_portfolio(
-        self, engineer_id: UUID
+        self, engineer_id: UUID, limit: int = 20, offset: int = 0
     ) -> EngineerPortfolioDTO | None:
         engineer = await self._metadata.get_engineer(engineer_id)
         if engineer is None:
             return None
-        model_ids = await self._graph.get_engineer_model_ids(engineer_id)
+        try:
+            total, model_ids = await self._graph.get_engineer_model_ids(engineer_id, limit, offset)
+        except GraphUnavailableError:
+            # Профіль інженера лежить у MongoDB і показується навіть без графа
+            return EngineerPortfolioDTO(engineer=engineer, graph_available=False)
         models = await self._metadata.get_cars_by_ids(model_ids)
-        return EngineerPortfolioDTO(engineer=engineer, models=models)
+        return EngineerPortfolioDTO(engineer=engineer, models=models, total=total)
 
-    async def get_recommendations(
-        self, model_id: UUID, limit: int = 5
-    ) -> list[CarModel]:
-        similar_ids = await self._graph.get_similar_model_ids(model_id, limit=limit)
-        return await self._metadata.get_cars_by_ids(similar_ids)
+    async def get_recommendations(self, model_id: UUID, limit: int = 5) -> list[dict]:
+        found = await self._graph.get_similar_model_ids(model_id, limit=limit)
+        cars = {car.model_id: car for car in await self._metadata.get_cars_by_ids(
+            [item["model_id"] for item in found])}
+        return [{**item, "car": cars[item["model_id"]]}
+                for item in found if item["model_id"] in cars]

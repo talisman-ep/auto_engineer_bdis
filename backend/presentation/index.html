@@ -6,7 +6,7 @@
 <title>Auto Engineers — Каталог</title>
 <style>
 :root{font-family:system-ui,sans-serif;color:#172230;background:#f4f6f9;line-height:1.5}
-*{box-sizing:border-box}body{margin:0}header{background:#162638;color:white;padding:24px max(5vw,16px)}header h1{margin:0;font-size:27px}header p{margin:4px 0 0;color:#c5d4e3}main{max-width:1200px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid #dce3eb;border-radius:12px;padding:20px;margin-bottom:20px}h2{margin:0 0 14px;font-size:20px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;align-items:end}label{display:grid;gap:5px;font-size:14px;color:#405166}select,input,button{font:inherit;padding:9px 12px;border:1px solid #bfcbd7;border-radius:7px;background:white;color:inherit;min-width:0}button{cursor:pointer;background:#17649b;border-color:#17649b;color:white}button.secondary{background:white;color:#24455e;border-color:#bfcbd7}button:disabled{opacity:.45;cursor:default}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e1e7ed}th{color:#526378;background:#f4f7fa}td:first-child{font-weight:600}.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}.muted{color:#596c80;font-size:14px}.error{color:#a52323}dialog{border:1px solid #c5d1dd;border-radius:12px;padding:24px;width:min(560px,94vw);color:#172230}dialog::backdrop{background:#13263888}dialog h2{margin-right:36px}.detail-head{display:flex;justify-content:space-between;align-items:start;gap:10px}dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}dt{color:#526378}dd{margin:0;overflow-wrap:anywhere}a{color:#17649b}footer{padding:12px 0;color:#596c80;font-size:13px}
+*{box-sizing:border-box}body{margin:0}header{background:#162638;color:white;padding:24px max(5vw,16px)}header h1{margin:0;font-size:27px}header p{margin:4px 0 0;color:#c5d4e3}main{max-width:1200px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid #dce3eb;border-radius:12px;padding:20px;margin-bottom:20px}h2{margin:0 0 14px;font-size:20px}h3{margin:16px 0 8px;font-size:16px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;align-items:end}label{display:grid;gap:5px;font-size:14px;color:#405166}select,input,button{font:inherit;padding:9px 12px;border:1px solid #bfcbd7;border-radius:7px;background:white;color:inherit;min-width:0}button{cursor:pointer;background:#17649b;border-color:#17649b;color:white}button.secondary{background:white;color:#24455e;border-color:#bfcbd7}button:disabled{opacity:.45;cursor:default}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e1e7ed}th{color:#526378;background:#f4f7fa}td:first-child{font-weight:600}.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}.muted{color:#596c80;font-size:14px}.error{color:#a52323}dialog{border:1px solid #c5d1dd;border-radius:12px;padding:24px;width:min(560px,94vw);color:#172230}dialog::backdrop{background:#13263888}dialog h2{margin-right:36px}.detail-head{display:flex;justify-content:space-between;align-items:start;gap:10px}dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}dt{color:#526378}dd{margin:0;overflow-wrap:anywhere}a{color:#17649b}footer{padding:12px 0;color:#596c80;font-size:13px}
 .search-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.search-form label{flex:1;min-width:220px}.search-result{border-top:1px solid #dce3eb;padding:16px 0}.search-result h3{margin:0 0 6px;font-size:17px}.search-result p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}.card{border:1px solid #dce3eb;border-radius:9px;padding:10px 12px}.card b{display:block;font-size:21px}.card.down{border-color:#a52323;background:#fdf0f0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}input[type=range]{width:100%;padding:0}.alert{background:#fdf0f0;border:1px solid #a52323;color:#a52323;border-radius:9px;padding:10px 12px;margin:10px 0}#chart{width:100%;height:160px;border:1px solid #dce3eb;border-radius:9px}#logs{background:#101a26;color:#d7e3ee;font:12px/1.5 ui-monospace,monospace;height:300px;overflow:auto;border-radius:9px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.WARNING{color:#f2c063}.ERROR,.CRITICAL{color:#ff8a8a}.DEBUG{color:#8fa3b8}
 </style>
@@ -41,7 +41,12 @@
 <form id="filters" class="filters">
 <label>Тип кузова<select id="body"><option value="">Усі</option><option>Седан</option><option>Купе</option><option>Кросовер</option><option>Хетчбек</option><option>Універсал</option><option>Родстер</option></select></label>
 <label>Тип палива<select id="fuel"><option value="">Усі</option><option>Бензин</option><option>Дизель</option><option>Гібрид</option><option>Електро</option></select></label>
-<label>Рік випуску<input id="year" type="number" min="1995" max="2026" placeholder="Усі роки"></label>
+<label>Бренд<select id="brand"><option value="">Усі</option></select></label>
+<label>Рік від<input id="year-from" type="number" min="1995" max="2026" placeholder="1995"></label>
+<label>Рік до<input id="year-to" type="number" min="1995" max="2026" placeholder="2026"></label>
+<label>Потужність від, к.с.<input id="hp-from" type="number" min="0" max="3000" placeholder="будь-яка"></label>
+<label>Потужність до, к.с.<input id="hp-to" type="number" min="0" max="3000" placeholder="будь-яка"></label>
+<label>Сортування<select id="sort"><option value="">За замовчуванням</option><option value="year:1">Рік: спочатку старі</option><option value="year:0">Рік: спочатку нові</option><option value="power:1">Потужність: за зростанням</option><option value="power:0">Потужність: за спаданням</option><option value="acceleration:1">Розгін: спочатку швидші</option><option value="acceleration:0">Розгін: спочатку повільніші</option></select></label>
 <button type="submit">Застосувати</button><button class="secondary" type="reset">Скинути</button>
 </form></section>
 <section class="panel"><h2>Автомобілі</h2><p id="status" class="muted" role="status">Завантаження…</p>
@@ -65,7 +70,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const pageSize = 20;
-let offset = 0, filters = {}, loading = false, hasNext = false, detailRequest = 0;
+let offset = 0, filters = {}, loading = false, hasNext = false, detailRequest = 0, total = null, countRequest = 0;
 
 async function getJSON(url) {
     const response = await fetch(url, {cache: 'no-store'});
@@ -79,7 +84,19 @@ async function getJSON(url) {
 function setPager() {
     $('prev').disabled = loading || offset === 0;
     $('next').disabled = loading || !hasNext;
-    $('page').textContent = `Сторінка ${offset / pageSize + 1}`;
+    $('page').textContent = total === null
+        ? `Сторінка ${offset / pageSize + 1}`
+        : `Сторінка ${offset / pageSize + 1} з ${Math.max(1, Math.ceil(total / pageSize))} · знайдено ${total.toLocaleString('uk')}`;
+}
+
+async function loadCount() {
+    const requestId = ++countRequest;
+    total = null;
+    let found = null;
+    try { found = (await getJSON(`/api/cars/count?${new URLSearchParams(filters)}`)).total; } catch (_) {}
+    if (requestId !== countRequest) return;
+    total = found;
+    setPager();
 }
 
 async function loadCars() {
@@ -119,37 +136,104 @@ async function loadCars() {
     }
 }
 
-async function showCar(id) {
-    const requestId = ++detailRequest;
-    $('detail-title').textContent = 'Картка автомобіля';
+function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+}
+
+function linkButton(text, action) {
+    const button = element('button', text, 'secondary');
+    button.type = 'button';
+    button.addEventListener('click', action);
+    return button;
+}
+
+function openDialog(title) {
+    $('detail-title').textContent = title;
     $('detail-body').textContent = 'Завантаження…';
-    $('detail').showModal();
+    if (!$('detail').open) $('detail').showModal();
+    return ++detailRequest;
+}
+
+const stale = requestId => !$('detail').open || requestId !== detailRequest;
+const carLine = car => `${car.model_name} · ${car.release_year} · ${car.horsepower} к.с.`;
+
+async function showCar(id) {
+    const requestId = openDialog('Картка автомобіля');
     try {
         const car = await getJSON(`/api/cars/${encodeURIComponent(id)}`);
-        if (!$('detail').open || requestId !== detailRequest) return;
-        $('detail-title').textContent = car.model_name;
+        if (stale(requestId)) return;
+        $('detail-title').textContent = `${car.brand_name || ''} ${car.model_name}`.trim();
         const list = document.createElement('dl');
-        for (const [label, value] of Object.entries({'ID моделі': car.model_id, 'ID виробника': car.manufacturer_id, 'Кузов': car.body_type, 'Паливо': car.fuel_type, 'Рік випуску': car.release_year, 'Потужність': `${car.horsepower} к.с.`, 'Розгін 0–100': `${car.acceleration_0_100} с`, 'Привід': car.drivetrain})) {
-            const term = document.createElement('dt');
-            const description = document.createElement('dd');
-            term.textContent = label;
-            description.textContent = value;
-            list.append(term, description);
+        for (const [label, value] of Object.entries({'Кузов': car.body_type, 'Паливо': car.fuel_type, 'Рік випуску': car.release_year, 'Потужність': `${car.horsepower} к.с.`, 'Розгін 0–100': `${car.acceleration_0_100} с`, 'Привід': car.drivetrain, 'Технології': car.technologies.join(', ') || '—', 'ID моделі': car.model_id})) {
+            list.append(element('dt', label), element('dd', value));
         }
-        $('detail-body').replaceChildren(list);
+        const engineers = element('div', undefined, 'row');
+        for (const person of car.engineers) engineers.append(linkButton(`${person.full_name} · ${person.role}`, () => showEngineer(person.engineer_id)));
+        if (!car.references_available) engineers.append(element('span', 'Довідники зараз недоступні', 'error'));
+        const similar = element('div', 'Завантаження…', 'muted');
+        $('detail-body').replaceChildren(list, element('h3', 'Конструктори'), engineers, element('h3', 'Схожі автомобілі'), similar);
         try {
             const url = new URL(car.video_review_url);
             if (url.protocol === 'https:' && ['youtube.com', 'www.youtube.com', 'youtu.be'].includes(url.hostname)) {
-                const link = document.createElement('a');
+                const link = element('a', 'Відеоогляди на YouTube');
                 link.href = url.href;
                 link.target = '_blank';
                 link.rel = 'noopener noreferrer';
-                link.textContent = 'Відеоогляди на YouTube';
                 $('detail-body').append(link);
             }
         } catch (_) {}
+        const started = performance.now();
+        try {
+            const items = await getJSON(`/api/recs/${encodeURIComponent(id)}`);
+            if (stale(requestId)) return;
+            const rows = items.map(item => {
+                const row = element('div', undefined, 'row');
+                row.append(linkButton(carLine(item.car), () => showCar(item.model_id)),
+                    element('span', `спільних інженерів: ${item.shared_engineers}, технологій: ${item.shared_technologies}`, 'muted'));
+                return row;
+            });
+            similar.replaceChildren(...(rows.length ? rows : [element('span', 'Зв’язків у графі ще немає')]),
+                element('p', `Neo4j · ${Math.round(performance.now() - started)} мс`, 'muted'));
+        } catch (error) {
+            similar.className = 'error';
+            similar.textContent = error.message;
+        }
     } catch (error) {
-        if ($('detail').open && requestId === detailRequest) $('detail-body').textContent = `Помилка: ${error.message}`;
+        if (!stale(requestId)) $('detail-body').textContent = `Помилка: ${error.message}`;
+    }
+}
+
+async function showEngineer(id, from = 0) {
+    const requestId = openDialog('Конструктор');
+    try {
+        const data = await getJSON(`/api/engineers/${encodeURIComponent(id)}?limit=10&offset=${from}`);
+        if (stale(requestId)) return;
+        const person = data.engineer;
+        $('detail-title').textContent = person.full_name;
+        const body = [element('p', `${person.role} · ${person.nationality} · у галузі з ${person.career_start_year} року`), element('p', person.bio, 'muted')];
+        if (!data.graph_available) {
+            body.push(element('p', 'Neo4j недоступний: список робіт тимчасово не показується', 'error'));
+        } else {
+            body.push(element('h3', `Роботи (${data.total.toLocaleString('uk')})`));
+            for (const car of data.models) {
+                const row = element('div', undefined, 'row');
+                row.append(linkButton(carLine(car), () => showCar(car.model_id)));
+                body.push(row);
+            }
+            const pager = element('div', undefined, 'pager');
+            const previous = linkButton('← Попередні', () => showEngineer(id, from - 10));
+            const next = linkButton('Наступні →', () => showEngineer(id, from + 10));
+            previous.disabled = from === 0;
+            next.disabled = from + 10 >= data.total;
+            pager.append(previous, element('span', `${data.total ? from + 1 : 0}–${from + data.models.length}`, 'muted'), next);
+            body.push(pager);
+        }
+        $('detail-body').replaceChildren(...body);
+    } catch (error) {
+        if (!stale(requestId)) $('detail-body').textContent = `Помилка: ${error.message}`;
     }
 }
 
@@ -238,22 +322,31 @@ $('filters').addEventListener('submit', event => {
     event.preventDefault();
     if (loading) return;
     filters = {};
-    for (const [key, id] of [['body_type', 'body'], ['fuel_type', 'fuel'], ['release_year', 'year']]) {
+    for (const [key, id] of [['body_type', 'body'], ['fuel_type', 'fuel'], ['brand', 'brand'], ['year_from', 'year-from'], ['year_to', 'year-to'], ['hp_from', 'hp-from'], ['hp_to', 'hp-to']]) {
         if ($(id).value) filters[key] = $(id).value;
     }
+    if ($('sort').value) {
+        const [field, ascending] = $('sort').value.split(':');
+        filters.sort = field;
+        filters.descending = ascending === '0';
+    }
     offset = 0;
+    loadCount();
     loadCars();
 });
 $('filters').addEventListener('reset', event => {
     if (loading) {event.preventDefault(); return;}
     filters = {};
     offset = 0;
+    loadCount();
     loadCars();
 });
+getJSON('/api/brands').then(names => $('brand').append(...names.map(name => element('option', name))));
 $('prev').addEventListener('click', () => {if (!loading && offset > 0) {offset -= pageSize; loadCars();}});
 $('next').addEventListener('click', () => {if (!loading && hasNext) {offset += pageSize; loadCars();}});
 $('close').addEventListener('click', () => $('detail').close());
 $('analytics-refresh').addEventListener('click', loadFuelStats);
+loadCount();
 loadCars();
 loadFuelStats();
 
@@ -325,6 +418,7 @@ function show(state) {
         ...Object.entries(state.shards).map(([name, n]) => card(name, n === null ? 'недоступний' : n, 'документів', n === null)),
         card('Запис у MongoDB', `${state.written_per_second}/с`, 'за кількістю документів на шардах'),
         card('Elasticsearch', state.elasticsearch === null ? 'недоступний' : state.elasticsearch, 'оглядів', state.elasticsearch === null),
+        card('Neo4j', state.neo4j === null ? 'недоступний' : state.neo4j, 'авто в графі', state.neo4j === null),
         card('Читання', `${reads}/с`, r ? `p95 ${r.p95_ms} мс · повторів ${r.repeat_percent}% · помилок ${r.errors}` : 'процес читання не відповідає', !r),
         card('Redis', state.redis ? 'працює' : 'недоступний', r ? `влучань у кеш ${r.cache_hits}` : '', !state.redis),
     ];
@@ -335,7 +429,7 @@ function show(state) {
         const row = document.createElement('tr');
         cell(row, name);
         cell(row, depth === null ? 'RabbitMQ недоступний' : `${depth} з ${s.queue_limit}`);
-        const worker = w[name === 'search.reviews' ? 'elasticsearch' : name.replace('cars.', '')];
+        const worker = w[{'search.reviews': 'elasticsearch', 'graph.cars': 'neo4j'}[name] || name.replace('cars.', '')];
         cell(row, worker ? worker.breaker : '—');
         const actions = row.insertCell();
         for (const [label, action, question] of [['Вивантажити на диск', 'dump', null], ['Очистити', 'purge', `Видалити всі пакети з ${name}? Відновити їх буде неможливо.`]]) {

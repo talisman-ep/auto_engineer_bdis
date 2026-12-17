@@ -36,6 +36,7 @@ class AppContainer:
     mongo_adapter: MongoCarAdapter
     es_adapter: ElasticsearchReviewAdapter
     redis_adapter: RedisCacheAdapter
+    neo4j_adapter: Neo4jGraphAdapter
 
 
 def bootstrap() -> AppContainer:
@@ -43,7 +44,8 @@ def bootstrap() -> AppContainer:
     mongo_adapter = MongoCarAdapter(dsn=mongo_dsn)
     es_adapter = ElasticsearchReviewAdapter(url=os.getenv("ES_URL", "http://localhost:9200"))
     neo4j_adapter = Neo4jGraphAdapter(
-        uri="bolt://localhost:7687", user="neo4j", password="password"
+        uri=os.getenv("NEO4J_URI", "bolt://localhost:7687"), user="neo4j",
+        password=os.getenv("NEO4J_PASSWORD", "autoengineers"),
     )
     redis_adapter = RedisCacheAdapter(url=os.getenv("REDIS_URL", "redis://localhost:6379/0"))
 
@@ -67,6 +69,7 @@ def bootstrap() -> AppContainer:
         mongo_adapter=mongo_adapter,
         es_adapter=es_adapter,
         redis_adapter=redis_adapter,
+        neo4j_adapter=neo4j_adapter,
     )
 
 

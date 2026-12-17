@@ -26,6 +26,13 @@ class CarFilterDTO:
     release_year: int | None = None
     limit: int = 20
     offset: int = 0
+    brand: str | None = None
+    year_from: int | None = None
+    year_to: int | None = None
+    hp_from: int | None = None
+    hp_to: int | None = None
+    sort: str | None = None  # year | power | acceleration
+    descending: bool = False
 
 
 @dataclass
@@ -76,6 +83,8 @@ class SearchResponseDTO:
 class EngineerPortfolioDTO:
     engineer: Engineer
     models: list[CarModel] = field(default_factory=list)
+    total: int = 0
+    graph_available: bool = True
 
 
 @dataclass

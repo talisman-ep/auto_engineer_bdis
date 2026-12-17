@@ -6,7 +6,7 @@ from pathlib import Path
 
 LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-NOISY = ("aio_pika", "aiormq", "elastic_transport", "pymongo", "asyncio")
+NOISY = ("aio_pika", "aiormq", "elastic_transport", "pymongo", "asyncio", "neo4j")
 
 
 def set_level(level: str) -> None:
@@ -26,4 +26,4 @@ def setup(service: str) -> None:
     logging.basicConfig(format=FORMAT, handlers=handlers, force=True)
     set_level(os.getenv("LOG_LEVEL", "INFO"))
     for name in NOISY:
-        logging.getLogger(name).setLevel(logging.ERROR if name == "elastic_transport" else logging.WARNING)
+        logging.getLogger(name).setLevel(logging.ERROR if name in ("elastic_transport", "neo4j") else logging.WARNING)

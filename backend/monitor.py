@@ -9,11 +9,12 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from backend import logging_setup
 from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
-from backend.infrastructure.rabbit_queue import SEARCH_QUEUE, RabbitQueue, shard_queue
+from backend.infrastructure.neo4j_adapter import Neo4jGraphAdapter
+from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES
 
 logger = logging.getLogger("monitor")
-QUEUES = [*(shard_queue(s) for s in SHARD_NAMES), SEARCH_QUEUE]
+QUEUES = [*(shard_queue(s) for s in SHARD_NAMES), SEARCH_QUEUE, GRAPH_QUEUE]
 
 
 def written_per_second(before: dict, after: dict, seconds: float) -> int:
@@ -30,6 +31,8 @@ class Monitor:
         self.queue: RabbitQueue | None = None
         self.snapshot: dict = {}
         self._es = ElasticsearchReviewAdapter(os.getenv("ES_URL", "http://localhost:9200"))
+        self._graph = Neo4jGraphAdapter(os.getenv("NEO4J_URI", "bolt://localhost:7687"), "neo4j",
+                                        os.getenv("NEO4J_PASSWORD", "autoengineers"))
         self._shards = {
             s: AsyncIOMotorClient(f"mongodb://{s}:27017/?directConnection=true",
                                   serverSelectionTimeoutMS=800, timeoutMS=1500)
@@ -63,7 +66,7 @@ class Monitor:
             self._mark(node, False)
             return None
         self._mark(node, True)
-        logger.debug("%s відповів за %.1f мс", node, (time.monotonic() - start) * 1000)
+        logger.debug("%s: відповідь за %.1f мс", node, (time.monotonic() - start) * 1000)
         return value
 
     async def _collect(self) -> dict:
@@ -93,8 +96,9 @@ class Monitor:
         redis_ok = await self._probe("redis", redis_settings) is not None
         counts = dict(zip(SHARD_NAMES, await asyncio.gather(*map(shard, SHARD_NAMES))))
         depths = dict(zip(QUEUES, [await depth(name) for name in QUEUES]))
-        es, producer, reader, writer = await asyncio.gather(
+        es, neo4j_cars, producer, reader, writer = await asyncio.gather(
             self._probe("elasticsearch", es_count),
+            self._probe("neo4j", self._graph.count_cars),
             stats("producer"), stats("reader"), stats("writer"))
 
         now = time.monotonic()
@@ -108,7 +112,7 @@ class Monitor:
                          name, depths[name], limit)
         self._full = full
         return {"settings": self.settings, "redis": redis_ok, "shards": counts,
-                "queues": depths, "elasticsearch": es, "written_per_second": speed,
+                "queues": depths, "elasticsearch": es, "neo4j": neo4j_cars, "written_per_second": speed,
                 "full_queues": sorted(full), "producer": producer, "reader": reader,
                 "writer": writer}
 
@@ -128,4 +132,5 @@ class Monitor:
         for client in self._shards.values():
             client.close()
         await self._es.close()
+        await self._graph.close()
         await self.control.close()

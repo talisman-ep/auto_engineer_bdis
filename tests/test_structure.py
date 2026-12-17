@@ -32,11 +32,6 @@ class ArchitectureSkeletonTests(unittest.TestCase):
                 container.ingest_controller.set_rate(GeneratorRateDTO(target_rps=9999))
             )
 
-    def test_stub_adapters_raise_not_implemented(self) -> None:
-        container = bootstrap()
-        with self.assertRaises(NotImplementedError):
-            asyncio.run(container.car_controller.get_recommendations(uuid4()))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,6 +62,12 @@ class CarMetadataService:
     async def get_engineer(self, engineer_id: UUID) -> Engineer | None:
         return await self._car_repo.get_engineer(engineer_id)
 
+    async def count_cars(self, filters: CarFilterDTO) -> int | None:
+        return await self._car_repo.count_cars(filters)
+
+    async def get_car_details(self, model_id: UUID) -> dict | None:
+        return await self._car_repo.get_car_details(model_id)
+
 
 class ReviewSearchService:
     def __init__(
@@ -146,10 +152,12 @@ class CarGraphService:
             tech_ids=tech_ids,
         )
 
-    async def get_engineer_model_ids(self, engineer_id: UUID) -> list[UUID]:
-        return await self._graph_repo.get_engineer_model_ids(engineer_id)
+    async def get_engineer_model_ids(
+        self, engineer_id: UUID, limit: int = 20, offset: int = 0
+    ) -> tuple[int, list[UUID]]:
+        return await self._graph_repo.get_engineer_model_ids(engineer_id, limit, offset)
 
     async def get_similar_model_ids(
         self, model_id: UUID, limit: int = 5
-    ) -> list[UUID]:
+    ) -> list[dict]:
         return await self._graph_repo.get_similar_model_ids(model_id, limit=limit)

@@ -1,8 +1,10 @@
+import os
 from collections.abc import AsyncIterator
 from dataclasses import asdict, fields
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorCollection
+from pymongo.errors import PyMongoError
 
 from backend.application.dtos import CarFilterDTO, CrossShardFuelStatsDTO, IngestCarBundleDTO
 from backend.domain.entities import CarModel, Engineer, Manufacturer, Review, Technology
@@ -20,6 +22,41 @@ def _from_doc(doc: dict, entity_type, *uuid_fields: str):
     for key in uuid_fields:
         values[key] = UUID(values[key])
     return entity_type(**values)
+
+
+# Скільки каталог чекає на шарди: якщо один лежить, віддаємо те, що є на решті
+READ_TIMEOUT_MS = int(os.getenv("CATALOG_TIMEOUT_MS", "800"))
+SORT_FIELDS = {"year": "release_year", "power": "horsepower", "acceleration": "acceleration_0_100"}
+
+
+def brand_id(brand: str) -> str:
+    """Той самий стабільний ідентифікатор, який дає виробнику генератор."""
+    return str(uuid5(NAMESPACE_URL, f"auto-engineers/manufacturer/{brand}"))
+
+
+def build_query(filters: CarFilterDTO) -> dict:
+    query = {name: value for name, value in (
+        ("body_type", filters.body_type),
+        ("fuel_type", filters.fuel_type),
+        ("release_year", filters.release_year),
+    ) if value is not None}
+    if filters.brand:
+        query["manufacturer_id"] = brand_id(filters.brand)
+    for field, low, high in (("release_year", filters.year_from, filters.year_to),
+                             ("horsepower", filters.hp_from, filters.hp_to)):
+        bounds = {op: value for op, value in (("$gte", low), ("$lte", high)) if value is not None}
+        if bounds and field not in query:
+            query[field] = bounds
+    return query
+
+
+def build_sort(filters: CarFilterDTO) -> list[tuple[str, int]]:
+    field = SORT_FIELDS.get(filters.sort or "")
+    if field is None:
+        return [("_id", 1)]
+    # _id другим ключем: однакові значення не перемішуються між сторінками
+    direction = -1 if filters.descending else 1
+    return [(field, direction), ("_id", direction)]
 
 
 def _to_car(doc: dict) -> CarModel:
@@ -46,6 +83,8 @@ class MongoCarAdapter:
         await cars.create_index("body_type")
         await cars.create_index("release_year")
         await cars.create_index("manufacturer_id")
+        for field in SORT_FIELDS.values():
+            await cars.create_index([(field, 1), ("_id", 1)])
 
     def close(self) -> None:
         if self._client is not None:
@@ -70,17 +109,25 @@ class MongoCarAdapter:
             docs.append(doc)
         await self._cars_collection().insert_many(docs, ordered=True)
 
+    async def _find_one(self, model_id: UUID) -> dict | None:
+        cursor = self._cars_collection().find(
+            {"_id": str(model_id)}, {"review": 0},
+            allow_partial_results=True, max_time_ms=READ_TIMEOUT_MS).limit(1)
+        async for doc in cursor:
+            return doc
+        return None
+
     async def get_by_id(self, entity_id: UUID) -> CarModel | None:
-        doc = await self._cars_collection().find_one({"_id": str(entity_id)})
+        doc = await self._find_one(entity_id)
         return _to_car(doc) if doc is not None else None
 
-    async def _find_cars(self, query: dict, limit: int, offset: int) -> list[CarModel]:
+    async def _find_cars(self, query: dict, limit: int, offset: int,
+                         sort: list | None = None) -> list[CarModel]:
         if limit < 1 or offset < 0:
             raise ValueError("limit must be positive and offset non-negative")
-        # Якщо один шард лежить, каталог показує дані з решти
         cursor = self._cars_collection().find(
-            query, allow_partial_results=True, max_time_ms=5000
-        ).sort("_id", 1).skip(offset).limit(limit)
+            query, {"review": 0}, allow_partial_results=True, max_time_ms=READ_TIMEOUT_MS
+        ).sort(sort or [("_id", 1)]).skip(offset).limit(limit)
         return [_to_car(doc) async for doc in cursor]
 
     async def list_all(self, limit: int = 50, offset: int = 0) -> list[CarModel]:
@@ -101,17 +148,48 @@ class MongoCarAdapter:
         return result.deleted_count > 0
 
     async def filter_cars(self, filters: CarFilterDTO) -> list[CarModel]:
-        query = {name: value for name, value in (
-            ("body_type", filters.body_type),
-            ("fuel_type", filters.fuel_type),
-            ("release_year", filters.release_year),
-        ) if value is not None}
-        return await self._find_cars(query, filters.limit, filters.offset)
+        return await self._find_cars(build_query(filters), filters.limit, filters.offset,
+                                     build_sort(filters))
+
+    async def count_cars(self, filters: CarFilterDTO) -> int | None:
+        """None, якщо порахувати все не можна (наприклад, недоступний шард)."""
+        query = build_query(filters)
+        try:
+            if not query:
+                return await self._cars_collection().estimated_document_count(
+                    maxTimeMS=READ_TIMEOUT_MS)
+            return await self._cars_collection().count_documents(query, maxTimeMS=READ_TIMEOUT_MS)
+        except PyMongoError:
+            return None
+
+    async def get_car_details(self, model_id: UUID) -> dict | None:
+        """Авто разом з брендом, інженерами й технологіями для картки."""
+        doc = await self._find_one(model_id)
+        if doc is None:
+            return None
+        car = asdict(_to_car(doc))
+        car.update(brand_name=None, engineers=[], technologies=[], references_available=True)
+        try:
+            maker = await self._collection("manufacturers").find_one(
+                {"_id": doc["manufacturer_id"]}, max_time_ms=READ_TIMEOUT_MS)
+            car["brand_name"] = maker and maker["brand_name"]
+            async for item in self._collection("engineers").find(
+                    {"_id": {"$in": doc.get("engineer_ids", [])}}, max_time_ms=READ_TIMEOUT_MS):
+                car["engineers"].append({"engineer_id": item["_id"], "full_name": item["full_name"],
+                                         "role": item["role"]})
+            async for item in self._collection("technologies").find(
+                    {"_id": {"$in": doc.get("technology_ids", [])}}, max_time_ms=READ_TIMEOUT_MS):
+                car["technologies"].append(item["tech_name"])
+        except PyMongoError:
+            car["references_available"] = False  # довідники на недоступному шарді
+        return car
 
     async def get_many_by_ids(self, model_ids: list[UUID]) -> list[CarModel]:
         if not model_ids:
             return []
-        cursor = self._cars_collection().find({"_id": {"$in": [str(i) for i in model_ids]}})
+        cursor = self._cars_collection().find(
+            {"_id": {"$in": [str(i) for i in model_ids]}}, {"review": 0},
+            allow_partial_results=True, max_time_ms=READ_TIMEOUT_MS)
         cars = {}
         async for doc in cursor:
             car = _to_car(doc)

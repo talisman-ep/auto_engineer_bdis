@@ -12,9 +12,11 @@ from pymongo.errors import BulkWriteError
 from backend import logging_setup
 from backend.application.circuit_breaker import CircuitBreaker
 from backend.domain.entities import Review
+from backend.graph_rows import graph_row, save_names
 from backend.infrastructure.control import DEFAULTS, Control
 from backend.infrastructure.es_adapter import ElasticsearchReviewAdapter
-from backend.infrastructure.rabbit_queue import SEARCH_QUEUE, RabbitQueue, decode, shard_queue
+from backend.infrastructure.neo4j_adapter import Neo4jGraphAdapter
+from backend.infrastructure.rabbit_queue import GRAPH_QUEUE, SEARCH_QUEUE, RabbitQueue, decode, shard_queue
 from backend.infrastructure.shard_router import SHARD_NAMES
 from backend.sync import pause, sync
 
@@ -86,10 +88,15 @@ async def run() -> None:
     queue = RabbitQueue()
     await queue.connect()
     search = await queue.declare(SEARCH_QUEUE)
+    relations = await queue.declare(GRAPH_QUEUE)
+    graph = Neo4jGraphAdapter(os.getenv("NEO4J_URI", "bolt://localhost:7687"), "neo4j",
+                              os.getenv("NEO4J_PASSWORD", "autoengineers"))
+    graph_ready = False
 
     async def to_mongo(docs):
         written = await insert_idempotent(cars, docs)
         await queue.publish(SEARCH_QUEUE, [d["review"] for d in docs])
+        await queue.publish(GRAPH_QUEUE, [graph_row(d) for d in docs])
         return written
 
     async def to_search(reviews):
@@ -99,16 +106,27 @@ async def run() -> None:
                    r["content"], r["published_at"], r["rating"])
             for r in reviews])
 
+    async def to_graph(rows):
+        nonlocal graph_ready
+        if not graph_ready:
+            await graph.ensure_schema()
+            await save_names(client.auto_engineers, graph)
+            graph_ready = True
+        await graph.upsert_batch(rows)
+        return len(rows)
+
     control, settings, stats = Control(), dict(DEFAULTS), {}
     jobs = [consume(s, await queue.declare(shard_queue(s)), to_mongo, CircuitBreaker(), stop, stats)
             for s in SHARD_NAMES]
     jobs.append(consume("elasticsearch", search, to_search, CircuitBreaker(), stop, stats))
+    jobs.append(consume("neo4j", relations, to_graph, CircuitBreaker(), stop, stats))
     jobs.append(sync(control, "writer", settings, lambda: stats, stop))
     try:
         await asyncio.gather(*jobs)
     finally:
         await queue.close()
         await es.close()
+        await graph.close()
         client.close()
         await control.close()
 

@@ -14,6 +14,7 @@ from bson import json_util
 RABBIT_URL = os.getenv("RABBIT_URL", "amqp://guest:guest@localhost:5672/")
 MAX_BATCHES = int(os.getenv("QUEUE_MAX_BATCHES", "2000"))
 SEARCH_QUEUE = "search.reviews"
+GRAPH_QUEUE = "graph.cars"
 RABBIT_API = os.getenv("RABBIT_API", "http://localhost:15672")
 LIMIT_POLICY = "demo-limit"
 
@@ -113,7 +114,7 @@ def decode(message) -> list[dict]:
 
 def _policy_request(method: str, limit: int | None) -> None:
     body = None if limit is None else json.dumps({
-        "pattern": r"^(cars|search)\.", "apply-to": "queues",
+        "pattern": r"^(cars|search|graph)\.", "apply-to": "queues",
         "definition": {"max-length": limit}}).encode()
     request = urllib.request.Request(f"{RABBIT_API}/api/policies/%2F/{LIMIT_POLICY}",
                                      data=body, method=method)
